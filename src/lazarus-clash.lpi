@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+  <ProjectOptions>
+    <Version Value="12"/>
+    <General>
+      <Flags>
+        <CompatibilityMode Value="True"/>
+      </Flags>
+      <SessionStorage Value="InProjectDir"/>
+      <ResourceType Value="res"/>
+      <UseXPManifest Value="True"/>
+    </General>
+    <BuildModes Count="1">
+      <Item1 Name="default" Default="True"/>
+    </BuildModes>
+    <PublishOptions>
+      <Version Value="2"/>
+    </PublishOptions>
+    <RunParams>
+      <FormatVersion Value="2"/>
+      <Modes Count="1">
+        <Mode0 Name="default"/>
+      </Modes>
+    </RunParams>
+    <RequiredPackages Count="1">
+      <Item1>
+        <PackageName Value="LCL"/>
+      </Item1>
+    </RequiredPackages>
+    <Units Count="18">
+      <Unit0>
+        <Filename Value="lazarus-clash.lpr"/>
+        <IsPartOfProject Value="True"/>
+      </Unit0>
+      <Unit1>
+        <Filename Value="uutil.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="uutil"/>
+      </Unit1>
+      <Unit2>
+        <Filename Value="ugfx.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="ugfx"/>
+      </Unit2>
+      <Unit3>
+        <Filename Value="umodel.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="umodel"/>
+      </Unit3>
+      <Unit4>
+        <Filename Value="ucore.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="ucore"/>
+      </Unit4>
+      <Unit5>
+        <Filename Value="ucontrols.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="ucontrols"/>
+      </Unit5>
+      <Unit6>
+        <Filename Value="udialogs.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="udialogs"/>
+      </Unit6>
+      <Unit7>
+        <Filename Value="ubaseview.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="ubaseview"/>
+      </Unit7>
+      <Unit8>
+        <Filename Value="ushell.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="ushell"/>
+      </Unit8>
+      <Unit9>
+        <Filename Value="udashboardview.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="udashboardview"/>
+      </Unit9>
+      <Unit10>
+        <Filename Value="uproxyview.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="uproxyview"/>
+      </Unit10>
+      <Unit11>
+        <Filename Value="uprofileview.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="uprofileview"/>
+      </Unit11>
+      <Unit12>
+        <Filename Value="uconnview.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="uconnview"/>
+      </Unit12>
+      <Unit13>
+        <Filename Value="uruleview.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="uruleview"/>
+      </Unit13>
+      <Unit14>
+        <Filename Value="ulogview.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="ulogview"/>
+      </Unit14>
+      <Unit15>
+        <Filename Value="usettingsview.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="usettingsview"/>
+      </Unit15>
+      <Unit16>
+        <Filename Value="umain.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="umain"/>
+      </Unit16>
+      <Unit17>
+        <Filename Value="uprofilejob.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="uprofilejob"/>
+      </Unit17>
+    </Units>
+  </ProjectOptions>
+  <CompilerOptions>
+    <Version Value="11"/>
+    <Target>
+      <Filename Value="..\build\lazarus-clash"/>
+    </Target>
+    <SearchPaths>
+      <IncludeFiles Value="$(ProjOutDir)"/>
+      <UnitOutputDirectory Value="..\build\lib\$(TargetOS)-$(TargetCPU)"/>
+      <OtherUnitFiles Value="."/>
+    </SearchPaths>
+    <Linking>
+      <Options>
+        <Win32>
+          <GraphicApplication Value="True"/>
+        </Win32>
+      </Options>
+    </Linking>
+  </CompilerOptions>
+  <Debugging>
+    <Exceptions Count="3">
+      <Item1>
+        <Name Value="EAbort"/>
+      </Item1>
+      <Item2>
+        <Name Value="ECodetoolError"/>
+      </Item2>
+      <Item3>
+        <Name Value="EFOpenError"/>
+      </Item3>
+    </Exceptions>
+  </Debugging>
+</CONFIG>

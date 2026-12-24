@@ -1,0 +1,14 @@
+# runtime data (auto-generated on first launch)
+/data/
+
+# Lazarus / FPC build artifacts (all generated outputs live in build/)
+/build/
+/src/lib/
+/src/backup/
+*.exe
+*.ppu
+*.o
+*.or
+*.compiled
+*.lps
+*.stat

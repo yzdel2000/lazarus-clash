@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#111B31"/>
+      <stop offset="100%" stop-color="#080E1C"/>
+    </linearGradient>
+    <radialGradient id="bgGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7DD3FC" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#3F8CFF" stop-opacity="0.08"/>
+    </linearGradient>
+    <linearGradient id="slab" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3B4D6E"/>
+      <stop offset="100%" stop-color="#1E2B45"/>
+    </linearGradient>
+    <linearGradient id="slabAlt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#334362"/>
+      <stop offset="100%" stop-color="#19243A"/>
+    </linearGradient>
+    <linearGradient id="slabSide" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1A2540"/>
+      <stop offset="100%" stop-color="#101A30"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#BAF3FF"/>
+      <stop offset="45%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#3F8CFF"/>
+    </linearGradient>
+    <linearGradient id="boltCyan" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E0FFFA"/>
+      <stop offset="45%" stop-color="#5EEAD4"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+  </defs>
+
+  <defs>
+    <linearGradient id="wallTopK" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#A5B8D4"/>
+      <stop offset="100%" stop-color="#7E93B8"/>
+    </linearGradient>
+    <linearGradient id="wallFaceK" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#62759A"/>
+      <stop offset="100%" stop-color="#435579"/>
+    </linearGradient>
+    <linearGradient id="wallDarkK" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4B5E82"/>
+      <stop offset="100%" stop-color="#334265"/>
+    </linearGradient>
+    <linearGradient id="boltMainK" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0%" stop-color="#7DD3FC"/>
+      <stop offset="55%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#3B82F6"/>
+    </linearGradient>
+    <linearGradient id="boltFacetK" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0%" stop-color="#F0FDFF"/>
+      <stop offset="100%" stop-color="#BAE6FD"/>
+    </linearGradient>
+    <linearGradient id="boltTealMainK" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0%" stop-color="#5EEAD4"/>
+      <stop offset="55%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <linearGradient id="boltTealFacetK" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0%" stop-color="#F0FDFA"/>
+      <stop offset="100%" stop-color="#99F6E4"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="224" height="224" rx="52" ry="52" fill="url(#bg)"/>
+  <rect x="16.75" y="16.75" width="222.5" height="222.5" rx="51.25" ry="51.25" fill="none" stroke="#38BDF8" stroke-opacity="0.18" stroke-width="1.5"/>
+
+  <!-- Left wall slab -->
+  <polygon points="52,80 78,74 88,102 80,152 52,168" fill="url(#wallFaceK)" stroke-linejoin="round"/>
+  <polyline points="54,80 77,75" fill="none" stroke="#C7D6EC" stroke-width="3" stroke-linecap="round"/>
+  <line x1="88" y1="102" x2="80" y2="152" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Right wall slab (exact mirror) -->
+  <polygon points="204,80 178,74 168,102 176,152 204,168" fill="url(#wallDarkK)" stroke-linejoin="round"/>
+  <polyline points="179,75 202,80" fill="none" stroke="#A5B8D4" stroke-width="3" stroke-linecap="round"/>
+  <line x1="168" y1="102" x2="176" y2="152" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Faceted bolt: full base + single clean straight-crease left facet -->
+  <path d="M 138 30 L 86 132 L 120 132 L 108 226 L 170 118 L 134 118 Z" fill="url(#boltMainK)" stroke-linejoin="round"/>
+  <polygon points="138,30 86,132 120,132 114,179" fill="url(#boltFacetK)"/>
+</svg>
