@@ -533,7 +533,11 @@ begin
   try
     P.Executable := FindCurl;
     P.Parameters.Add('-fsSL');
-    P.Parameters.Add('--compressed');
+    // Do not pass --compressed: older bundled libcurl builds (e.g. Windows 7 /
+    // Server 2008 R2) report "option --compressed: the installed libcurl
+    // version doesn't support this". Without Accept-Encoding the server sends
+    // an uncompressed body; compressed responses are still handled by
+    // TryDecompressFile after download.
     P.Parameters.Add('--connect-timeout');
     P.Parameters.Add(IntToStr(ConnectTimeoutSec));
     P.Parameters.Add('--max-time');
