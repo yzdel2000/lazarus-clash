@@ -35,6 +35,7 @@ type
     procedure Clear;
     procedure ApplyDelayResult(const AName: string; ADelay: Integer; AOK: Boolean);
     procedure FinishTesting;
+    procedure TestAll;
     property OnNotify: TViewNotifyEvent read FOnNotify write FOnNotify;
   end;
 
@@ -103,6 +104,13 @@ begin
     FTesting := False;
     Invalidate;
   end;
+end;
+
+procedure TProxyView.TestAll;
+begin
+  if (FCore = nil) or (not FCore.Running) then Exit;
+  if FTesting or FCore.DelayTesting then Exit;
+  StartAllTests;
 end;
 
 procedure TProxyView.StartTestNames(Names: TStringList);

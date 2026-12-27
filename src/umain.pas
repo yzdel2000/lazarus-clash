@@ -44,6 +44,7 @@ type
     FJobProfileName: string;
     FJobStartTick: QWord;
     FJobCancelling: Boolean;
+    FPendingAutoTest: Boolean;
     FCurrentPage: Integer;
     FBusy: Boolean;
     FTickCount: Integer;
@@ -85,6 +86,8 @@ type
     procedure TaskCancelClick(Sender: TObject);
     procedure StartUrlImportJob(const Url, AName: string; AActivate: Boolean);
     procedure StartUrlUpdateJob(const Pr: TProfile);
+    procedure AutoRefreshSubscription;
+    procedure QueueAutoDelayTest;
     procedure FinalizeProfileJob;
     procedure ShowPage(Index: Integer);
     procedure UpdateChrome;
@@ -200,6 +203,7 @@ begin
   FProfileJob := nil;
   FTaskTimer := nil;
   FJobCancelling := False;
+  FPendingAutoTest := False;
   FJobStartTick := 0;
   FJobKind := pjkImportUrl;
   FJobUrl := '';
@@ -792,6 +796,7 @@ begin
   if not AAuto then
     ShowToast('核心已启动 · Concord ' + FCore.Version, lkSuccess);
   if FCurrentPage = 0 then FDashboard.Invalidate;
+  AutoRefreshSubscription;
 end;
 
 procedure TMainForm.DoStopCore;
@@ -800,6 +805,7 @@ var
   S: TAppSettings;
 begin
   if FBusy or not FCore.Running then Exit;
+  FPendingAutoTest := False;
   FBusy := True;
   Screen.Cursor := crHourGlass;
   UpdateChrome;
@@ -910,6 +916,7 @@ var
   Err, PErr: string;
   S: TAppSettings;
 begin
+  FPendingAutoTest := False;
   if FCore.IsSystemProxyOn then FCore.SetSystemProxy(False, PErr);
   S := FCore.Settings;
   S.SystemProxy := False;
@@ -1011,6 +1018,11 @@ begin
       FProxies.ApplyDelayResult(N, D, OK);
     if not FCore.DelayTesting then
       FProxies.FinishTesting;
+    if FPendingAutoTest and (not FCore.DelayTesting) then
+    begin
+      FPendingAutoTest := False;
+      FProxies.TestAll;
+    end;
 
     // periodic rules refresh when visible
     if (FCurrentPage = 4) and ((FTickCount mod 8) = 0) then
@@ -1022,6 +1034,7 @@ begin
   end
   else
   begin
+    FPendingAutoTest := False;
     if (FTickCount mod 2) = 0 then
     begin
       FDashboard.PushSample(0, 0);
@@ -1445,6 +1458,25 @@ begin
   FTaskTimer.Enabled := True;
 end;
 
+procedure TMainForm.AutoRefreshSubscription;
+var
+  P: TProfile;
+begin
+  if not FCore.Running then Exit;
+  if FProfileJob <> nil then Exit;
+  if not FCore.Profiles.ActiveProfile(FCore.Settings.ActiveProfileId, P) then Exit;
+  if P.Url = '' then Exit;
+  FCore.AddLog('核心已启动，正在自动刷新订阅「' + CleanDisplayName(P.Name) + '」', lkInfo);
+  StartUrlUpdateJob(P);
+end;
+
+procedure TMainForm.QueueAutoDelayTest;
+begin
+  if not FCore.Running then Exit;
+  FPendingAutoTest := True;
+  FCore.AddLog('订阅已刷新，准备自动测速全部节点。', lkInfo);
+end;
+
 procedure TMainForm.TaskCancelClick(Sender: TObject);
 begin
   if FProfileJob = nil then Exit;
@@ -1601,6 +1633,8 @@ begin
       FCore.Profiles.SetTrafficInfo(ProfileId, True, TrUp, TrDn, TrTotal, TrExpire);
     FProfiles.Reload;
     ShowToast('订阅「' + CleanDisplayName(ProfileName) + '」已更新', lkSuccess);
+    if FCore.Settings.ActiveProfileId = ProfileId then
+      QueueAutoDelayTest;
   end;
 end;
 

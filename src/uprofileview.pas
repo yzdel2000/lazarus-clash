@@ -70,9 +70,9 @@ begin
   for I := 0 to FCore.Profiles.Count - 1 do
   begin
     Pr := FCore.Profiles.Item(I);
-    FProxyCnt[I] := 0;
-    FGroupCnt[I] := 0;
-    FRuleCnt[I] := 0;
+    P := 0;
+    G := 0;
+    R := 0;
     if FCore.Profiles.GetYaml(Pr.Id, Yaml) then
       AnalyzeYaml(Yaml, P, G, R);
     FProxyCnt[I] := P;
