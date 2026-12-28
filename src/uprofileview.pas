@@ -28,6 +28,8 @@ type
     procedure FillMeta;
     procedure SyncAutoControls;
     procedure MinutesEditKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure MinutesEditKeyPress(Sender: TObject; var Key: Char);
+    procedure MinutesEditChange(Sender: TObject);
     procedure MinutesEditExit(Sender: TObject);
     procedure CommitMinutes;
   protected
@@ -69,9 +71,11 @@ begin
   FMinutesEdit.Font.Name := UiFontName;
   FMinutesEdit.Font.Size := 10;
   FMinutesEdit.Font.Color := COL_TEXT;
-  FMinutesEdit.MaxLength := 6;
+  FMinutesEdit.MaxLength := 5;
   FMinutesEdit.Text := IntToStr(AUTO_UPDATE_DEFAULT_MINUTES);
   FMinutesEdit.OnKeyDown := @MinutesEditKeyDown;
+  FMinutesEdit.OnKeyPress := @MinutesEditKeyPress;
+  FMinutesEdit.OnChange := @MinutesEditChange;
   FMinutesEdit.OnExit := @MinutesEditExit;
   Resize;
 end;
@@ -99,6 +103,13 @@ begin
   Txt := IntToStr(Min);
   if FMinutesEdit.Text <> Txt then
     FMinutesEdit.Text := Txt;
+  // 开启自动更新后锁定间隔输入框，只读展示当前间隔；关闭时可编辑
+  if FMinutesEdit.ReadOnly <> FCore.Settings.AutoUpdateSub then
+    FMinutesEdit.ReadOnly := FCore.Settings.AutoUpdateSub;
+  if FCore.Settings.AutoUpdateSub then
+    FMinutesEdit.Font.Color := COL_MUTED
+  else
+    FMinutesEdit.Font.Color := COL_TEXT;
   Invalidate;
 end;
 
@@ -107,6 +118,11 @@ var
   V, Cur: Integer;
 begin
   if FCore = nil then Exit;
+  if FMinutesEdit.ReadOnly then
+  begin
+    SyncAutoControls;
+    Exit;
+  end;
   V := StrToIntDef(Trim(FMinutesEdit.Text), -1);
   Cur := FCore.Settings.AutoUpdateMinutes;
   if V = Cur then
@@ -131,6 +147,28 @@ begin
     Key := 0;
     SyncAutoControls;
   end;
+end;
+
+procedure TProfileView.MinutesEditKeyPress(Sender: TObject; var Key: Char);
+begin
+  // 只允许数字：拦截字母、符号、中文等字符；< #32 的控制字符（退格、Ctrl+C/V/A/X 等）放行
+  if (Key in ['0'..'9']) or (Key < #32) then Exit;
+  Key := #0;
+end;
+
+procedure TProfileView.MinutesEditChange(Sender: TObject);
+var
+  S, T: string;
+  I: Integer;
+begin
+  // 兜底：粘贴、输入法或程序写入时，剔除所有非数字字符
+  S := FMinutesEdit.Text;
+  T := '';
+  for I := 1 to Length(S) do
+    if S[I] in ['0'..'9'] then
+      T := T + S[I];
+  if T <> S then
+    FMinutesEdit.Text := T;
 end;
 
 procedure TProfileView.MinutesEditExit(Sender: TObject);
