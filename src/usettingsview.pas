@@ -29,7 +29,7 @@ type
     FCopyHintTimer: TTimer;
     FBtnLogLevel: TFlatButton;
     FLogLevelIdx: Integer;
-    FSwAllowLan, FSwAutoStart, FSwAutoRun, FSwAutoProxy, FSwProxyLan: TToggleSwitch;
+    FSwAllowLan, FSwAutoStart, FSwAutoRun, FSwAutoProxy: TToggleSwitch;
     FRowTitle: array[0..9] of TLabel;
     FRowDesc: array[0..9] of TLabel;
     FRowCtl: array[0..9] of TControl;
@@ -164,9 +164,6 @@ begin
   AddRow(0, 2, '控制接口 Token（9090）', '127.0.0.1:9090 的 Bearer Token；外部脚本调用控制接口时使用，留空则免鉴权', FSecretBox, 348);
   AddRow(0, 3, '允许局域网连接', '允许同一局域网内的其他设备使用此代理', FSwAllowLan, 46);
   AddRow(0, 4, '日志等级', '点击切换日志等级：error / warning / info / debug / silent', FBtnLogLevel, 150);
-  FSwProxyLan := TToggleSwitch.Create(Self);
-  FSwProxyLan.Parent := FSec[0];
-  AddRow(0, 5, '代理局域网与 Tailscale', '开启后 192.168.0.0/16、10.0.0.0/8、172.16.0.0/12 与 Tailscale 100.64.0.0/10 也走代理，需重启核心', FSwProxyLan, 46);
 
   // Section 1 controls
   FSwAutoStart := TToggleSwitch.Create(Self);
@@ -293,7 +290,7 @@ end;
 
 procedure TSettingsView.LayoutAll;
 const
-  SecHeights: array[0..3] of Integer = (396, 228, 172, 150);
+  SecHeights: array[0..3] of Integer = (340, 228, 172, 150);
 var
   M, TopY, W, SecW, TotalH, I, RowY, CtlW, CtlH, CtlLeft, TextW, H: Integer;
   Sec: TPanel;
@@ -390,7 +387,6 @@ begin
     end;
   UpdateLogLevelButton;
   FSwAllowLan.Checked := S.AllowLan;
-  FSwProxyLan.Checked := S.ProxyLanTailscale;
   FSwAutoStart.Checked := S.AutoStartCore;
   FSwAutoRun.Checked := S.AutoRun;
   FSwAutoProxy.Checked := S.AutoSystemProxy;
@@ -433,7 +429,6 @@ begin
   S.SubscriptionUA := Trim(FEdSubUA.Text);
   S.LogLevel := LogLevelItems[FLogLevelIdx];
   S.AllowLan := FSwAllowLan.Checked;
-  S.ProxyLanTailscale := FSwProxyLan.Checked;
   S.AutoStartCore := FSwAutoStart.Checked;
   S.AutoRun := FSwAutoRun.Checked;
   S.AutoSystemProxy := FSwAutoProxy.Checked;
