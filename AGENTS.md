@@ -2,7 +2,7 @@
 
 ## Project
 
-Windows-only (x64) Clash-compatible desktop client built with Lazarus / Free Pascal (LCL Win32), GDI+ custom drawing, and the bundled Concord core (`core/`). The UI is created entirely in code (no `.lfm` files); user-facing text and `README.md` are Simplified Chinese. `README.md` is the detailed feature/behavior spec — update it when changing user-visible behavior.
+Windows-only (x64) Clash-compatible desktop client built with Lazarus / Free Pascal (LCL Win32), GDI+ custom drawing, and the bundled Concord core (`core/`). The UI is created entirely in code (no `.lfm` files); user-facing text is Simplified Chinese. `README.md` (English) and `README.zh-CN.md` (Simplified Chinese) are the detailed feature/behavior spec — keep both in sync when changing user-visible behavior.
 
 ## Build and verification
 

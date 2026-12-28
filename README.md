@@ -1,269 +1,271 @@
 # lazarus-clash
 
-基于 **Lazarus / Free Pascal (LCL Win32)** 开发的类 Clash 桌面代理客户端，内置 **Concord v0.1.1.3** 核心（来自 `concord-v0.1.1.3-x86_64-pc-windows-msvc.zip`）。
+**English** | [简体中文](README.zh-CN.md)
 
-界面采用深色主题与 GDI+ 抗锯齿绘制，全部功能使用原生 Pascal 代码实现，不依赖 WebView、Electron 或额外的运行时。
+A Clash-compatible desktop proxy client for Windows built with **Lazarus / Free Pascal (LCL Win32)**, bundling the **Concord v0.1.1.3** core (from `concord-v0.1.1.3-x86_64-pc-windows-msvc.zip`).
 
----
-
-## 功能特性
-
-- **核心管理**：自动发现 / 解压 Concord 核心（`core\concord.exe` 与 `core\concord_tsnet.dll`），启动、停止、重启、自动启动，实时采集核心输出日志，异常退出自动检测。
-- **启动保护**：核心以 `concord run -c data\runtime\config.yaml -d data\work` 启动；如果 Concord 因配置无法应用而回退到内置默认配置，客户端会识别该状态并中止启动、清理进程。
-- **仪表盘**：核心状态、规则 / 全局 / 直连模式切换、下载 / 上传速度、实时流量曲线（60 秒）、活动连接数、核心进程 Working Set 内存占用、运行时长。
-- **代理**：代理组卡片与节点网格，手动选择节点，单节点 / 分组 / 全部测速，延迟标签（绿 / 黄 / 红 / 超时），配置中定义的组顺序，全局模式下的 `GLOBAL` 组；节点选择由 Concord 的 `selected.bin` 持久化。
-- **订阅 / 配置**：
-  - 新建配置（模板）、导入本地 YAML、通过 URL 下载订阅；
-  - **异步下载与校验**：URL 导入和更新都在后台线程执行，右下角显示非模态任务卡片（阶段、耗时、进度动画、取消按钮），期间可自由切换页面，取消会终止 `curl` / `concord -t` 子进程；
-  - **兼容 FlClash 的下载策略**：核心运行时优先走本机混合代理（回环地址直连）；User-Agent 支持设置，失败时自动按 `clash-verge` → `ClashforWindows` → 浏览器 UA 重试；支持 gzip / zlib 传输压缩（含未声明 `Content-Encoding` 的响应）、Base64 包装的 Clash YAML、HTML 错误页识别；
-  - **内置地理数据**：`core\geo` 自带 `geoip.metadb` / `geosite.dat` / `geoip.dat` / `ASN.mmdb`，启动时自动复制到 `data\work`，避免 Concord 首次校验或启动含 `GEOIP` / `GEOSITE` 规则的订阅时无法加载地理数据；
-  - **订阅流量信息**：导入或更新订阅时保存 `Subscription-Userinfo` 响应头中的上传 / 下载 / 总量 / 到期时间，在「订阅」页的配置卡片上显示已用流量、剩余流量与到期日期（到期或接近用尽时变色提示）；
-  - 编辑 YAML（`Ctrl+Enter` 保存，`concord -t -c` 校验后才写入）；
-  - 启用 / 切换配置并在核心运行时自动重启、更新远程订阅、删除配置；
-  - **自动刷新与测速**：核心启动成功后自动刷新当前启用的远程订阅一次（通过后台任务下载并校验，完成后重启核心应用新配置）；每次刷新当前启用的订阅（手动更新、核心启动自动刷新或定时自动更新）成功后自动对全部节点执行一次测速；
-  - **定时自动更新订阅**：订阅页顶部有「自动更新订阅」开关（**默认关闭**）与间隔输入框（**默认 720 分钟**，可设 5–43200 分钟）；开启后按间隔依次自动刷新全部带订阅链接的配置（当前启用的优先），与手动下载任务共用同一后台任务卡片并串行执行，任务进行中会顺延到当前任务结束后开始；点击任务卡片「取消」会中止当前任务并清空待更新的队列；修改后立即保存到 `data\settings.json`（`auto_update_sub` / `auto_update_minutes`）；
-  - 显示代理数 / 分组数 / 规则数、更新时间与来源。
-- **系统代理**：一键开启 / 关闭 Windows 系统代理；开启前自动备份原有注册表代理配置，停止核心、退出软件或异常退出恢复时还原，不影响其他代理客户端配置。
-- **系统托盘**：常驻托盘图标，右键菜单提供 `显示`、`规则`、`全局`、`直连`、`系统代理`、`退出`；单击或双击图标可恢复主窗口，关闭主窗口默认隐藏到托盘继续运行。
-- **连接**：实时活动连接列表，显示主机、目标、网络、规则、链路（已按链路顺序展示并清理 Emoji）、上下行流量，支持单条关闭与全部关闭。
-- **规则**：规则列表、类型中文标签、内容、策略与命中计数，支持关键字搜索和滚轮翻页。
-- **日志**：实时显示核心 stdout/stderr 与客户端事件，识别 Concord 的 `[INFO]` / `[WARNING]` / `[ERROR]` 行；暂停滚动、清空日志，最多保留 2500 行。
-- **设置**：混合端口、控制端口、控制接口 Token（9090，明文显示并可一键复制）、允许局域网、日志等级、延迟测试地址、订阅下载 User-Agent、自动启动核心、随系统启动、自动启用系统代理；可一键打开数据 / 配置 / 核心目录。
-- **细节**：高 DPI 适配（按系统 DPI 缩放，界面清晰）、单实例保护、模态对话框 / Toast 通知、错误校验与中文提示、代理 / 规则名称中的 Emoji 自动清理为可读文本。
+The UI uses a dark theme rendered with anti-aliased GDI+ drawing. Every feature is implemented in native Pascal code — no WebView, Electron, or additional runtime required.
 
 ---
 
-## 快速开始
+## Features
 
-1. 直接运行程序目录下的 `lazarus-clash.exe`（Windows 10 / 11 x64）。
-2. 首次启动会在程序目录自动创建 `data\`，生成默认配置并自动启动 Concord 核心（默认混合代理端口 `127.0.0.1:7890`，控制接口 `127.0.0.1:9090`）。
-3. 点击右上角 **系统代理** 开关即可接管 Windows 系统代理；随后可在「订阅」页导入自己的 YAML 配置或订阅链接。
-4. 点击窗口关闭按钮会隐藏到系统托盘并继续运行；在托盘图标右键菜单中选择 **退出** 时才会关闭系统代理、恢复原有 Windows 代理设置并停止核心。
+- **Core management**: auto-discovers / extracts the Concord core (`core\concord.exe` and `core\concord_tsnet.dll`), starts, stops and restarts it, auto-starts it with the app, captures core output in real time, and detects unexpected exits.
+- **Startup protection**: the core is launched as `concord run -c data\runtime\config.yaml -d data\work`; if Concord fails to apply the config and silently falls back to its built-in default profile, the client detects this from the logs, aborts startup, and cleans up the process.
+- **Dashboard**: core status, Rule / Global / Direct mode switch, upload / download rates, 60-second live traffic chart, active connection count, core process Working Set memory, and uptime.
+- **Proxy**: proxy group cards and a node grid, manual node selection, per-node / per-group / test-all latency tests, latency badges (green / yellow / red / timeout), group order taken from the config, and the `GLOBAL` group in global mode. Node selection is persisted by Concord in `selected.bin`.
+- **Subscriptions / profiles**:
+  - Create a profile from a template, import a local YAML file, or download a subscription by URL;
+  - **Async download & validation**: URL import and updates run on a background thread with a non-modal task card in the bottom-right corner (stage, elapsed time, progress animation, Cancel button). You can keep using other pages while it runs; cancelling terminates the `curl` / `concord -t` child process;
+  - **FlClash-compatible download strategy**: when the core is running, downloads first go through the local mixed proxy (loopback hosts go direct); the User-Agent is configurable and retried in order `clash-verge` → `ClashforWindows` → desktop browser UA on failure; handles gzip / zlib compression (including responses without a declared `Content-Encoding`), Base64-wrapped Clash YAML, and HTML login / error pages;
+  - **Bundled geodata**: `core\geo` ships `geoip.metadb`, `geosite.dat`, `geoip.dat`, and `ASN.mmdb`, copied to `data\work` on startup so subscriptions using `GEOIP` / `GEOSITE` rules can be validated and started offline;
+  - **Subscription traffic info**: on import and update, the `Subscription-Userinfo` response headers (upload / download / total / expiry) are saved and shown on profile cards (used, remaining, expiry date, with color warnings when expired or nearly exhausted);
+  - Edit YAML (`Ctrl+Enter` to save; written only after `concord -t -c` validation passes);
+  - Enable / switch profiles (the core restarts automatically while running), update remote subscriptions, delete profiles;
+  - **Auto refresh & latency testing**: after the core starts successfully, the active remote subscription is refreshed once (downloaded and validated in the background, then the core restarts with the new config). Every successful refresh of the active subscription (manual update, startup refresh, or scheduled auto-update) triggers a full-node latency test in the background;
+  - **Scheduled auto-update**: the top of the Subscriptions page has an "Auto-update subscriptions" switch (**off by default**) and an interval field (**default 720 minutes**, range 5–43200). When enabled, every profile with a subscription URL is refreshed sequentially at that interval (active profile first). Auto-updates share the same background task card as manual jobs and run one at a time; if a job is already running when the interval fires, the update waits until it finishes. Clicking Cancel on the task card aborts the current job and clears the pending queue. Changes are saved immediately to `data\settings.json` (`auto_update_sub` / `auto_update_minutes`);
+  - Shows proxy / group / rule counts, last-updated time, and source.
+- **System proxy**: one-click toggle for the Windows system proxy. The previous registry proxy settings are backed up before enabling and restored when the core stops, the app exits, or a crash recovery is detected — without disturbing other proxy clients' settings.
+- **System tray**: persistent tray icon with a context menu (`Show`, `Rule`, `Global`, `Direct`, `System Proxy`, `Exit`); single or double click restores the main window; closing the main window hides it to the tray and keeps running.
+- **Connections**: live list of active connections showing host, destination, network, rule, chain (in chain order with emoji stripped), and upload / download bytes; close single connections or all of them.
+- **Rules**: rule list with localized type labels, payload, policy, and hit counts; keyword search and mouse-wheel paging.
+- **Logs**: live core stdout / stderr and client events, classifying Concord `[INFO]` / `[WARNING]` / `[ERROR]` lines; pause scrolling and clear, keeping up to 2500 lines.
+- **Settings**: mixed port, controller port, controller API token (port 9090, shown in plain text with one-click copy), allow LAN, log level, latency test URL, subscription download User-Agent, auto-start core, run at login, auto-enable system proxy; one-click access to the data / profiles / core folders.
+- **Details**: high-DPI aware (scales with the system DPI, crisp text), single-instance guard, modal dialogs and Toast notifications, validation with clear messages (Chinese UI), emoji in proxy / rule names cleaned to readable plain text.
 
-> 无需管理员权限即可使用系统代理模式。程序未签名，首次运行如遇 SmartScreen 提示请选择“仍要运行”。
+---
 
-### 运行目录结构
+## Quick start
+
+1. Run `lazarus-clash.exe` (Windows 10 / 11 x64).
+2. On first launch, a `data\` directory is created next to the executable with a default profile, and the Concord core starts automatically (default mixed proxy port `127.0.0.1:7890`, controller API `127.0.0.1:9090`).
+3. Click the **System Proxy** switch in the top-right corner to take over the Windows system proxy, then import your own YAML config or subscription URL on the **Subscriptions** page.
+4. Closing the window hides the app to the system tray and keeps it running. Choose **Exit** from the tray menu to disable the system proxy, restore your original Windows proxy settings, and stop the core.
+
+> Administrator privileges are not required for system proxy mode. The binary is not code-signed; if SmartScreen warns on first run, choose "Run anyway".
+
+### Runtime directory layout
 
 ```text
-lazarus-clash.exe                       主程序
-core\concord.exe                        Concord 核心
-core\concord_tsnet.dll                  Concord 运行库（须与 concord.exe 同目录）
-core\dist.json                          Concord 发行信息（提供版本号）
-core\LICENSE / THIRD_PARTY_NOTICES.md   Concord 发行许可文件
-core\geo\                               内置地理数据（geoip.metadb / geosite.dat / geoip.dat / ASN.mmdb）
-concord-v0.1.1.3-x86_64-pc-windows-msvc.zip  原始核心发行包（可作为自动解压来源）
-README.md
-build.ps1                               源码构建脚本
-data\                                   运行时生成
-  settings.json                         客户端设置
-  profiles.json                         配置清单
-  profiles\<id>.yaml                    各配置文件
-  runtime\config.yaml                   注入运行参数后的运行时配置源文件（传给 concord -c）
-  work\                                 Concord 工作目录（配置副本、selected.bin、地理数据、缓存等）
-    config.yaml                         Concord 启动时从 runtime\config.yaml 复制并拥有的配置
-  temp\                                 下载 / 校验临时文件
-src\                                    全部 Pascal 源码与 Lazarus 工程
-  lazarus-clash.lpi / lazarus-clash.lpr 工程文件
-  appicon.res                           应用图标资源（编译时合并到 exe，供窗口和系统托盘使用）
-  appicon.ico                          应用图标源文件
-  umain.pas                             主窗体、业务流程
-  ucore.pas                             核心进程管理、REST API、系统代理、测速线程池、地理数据复制
-  uprofilejob.pas                       订阅下载 / 校验后台线程（UA 重试、代理、解压、取消）
-  umodel.pas                            配置 / 设置 / 配置存储、YAML 分析与运行时配置生成
-  u*dview.pas / ushell.pas 等           各页面与界面壳层
-  ucontrols.pas / udialogs.pas          Flat 按钮、开关、Toast、模态对话框
-  ugfx.pas                              GDI+ 扁平 API 封装（圆角、渐变、圆形、折线等）
-  uutil.pas / ubaseview.pas             工具函数、主题色、基础视图、命中区域
+lazarus-clash.exe                       Main executable
+core\concord.exe                        Concord core
+core\concord_tsnet.dll                  Concord runtime library (must sit beside concord.exe)
+core\dist.json                          Concord release info (version)
+core\LICENSE / THIRD_PARTY_NOTICES.md   Concord license files
+core\geo\                               Bundled geodata (geoip.metadb / geosite.dat / geoip.dat / ASN.mmdb)
+concord-v0.1.1.3-x86_64-pc-windows-msvc.zip  Original core release zip (auto-extract source)
+README.md / README.zh-CN.md             Documentation
+build.ps1                               Build script
+data\                                   Created at runtime
+  settings.json                         Client settings
+  profiles.json                         Profile manifest
+  profiles\<id>.yaml                    Individual profile files
+  runtime\config.yaml                   Runtime config source after injecting settings (passed to concord -c)
+  work\                                 Concord working directory (config copy, selected.bin, geodata, cache, ...)
+    config.yaml                         Config copied and owned by Concord on startup
+  temp\                                 Download / validation temp files
+src\                                    All Pascal sources and the Lazarus project
+  lazarus-clash.lpi / lazarus-clash.lpr Project files
+  appicon.res                           App icon resource (merged into the exe for window and tray)
+  appicon.ico                           App icon source
+  umain.pas                             Main form, application flow
+  ucore.pas                             Core process management, REST API, system proxy, delay test pool, geodata copy
+  uprofilejob.pas                       Subscription download / validation worker thread (UA retry, proxy, decompression, cancel)
+  umodel.pas                            Settings / profile store, YAML inspection, runtime config generation
+  u*dview.pas / ushell.pas etc.         Pages and UI shell
+  ucontrols.pas / udialogs.pas          Flat buttons, switches, Toast, modal dialogs
+  ugfx.pas                              Flat GDI+ API wrapper (rounded rects, gradients, circles, lines ...)
+  uutil.pas / ubaseview.pas             Utilities, theme palette, base view, hit regions
 ```
 
-如果 `core\concord.exe` 不存在，程序启动时会查找程序目录中的 `concord-*.zip`，用系统 `tar.exe`（或 PowerShell `Expand-Archive`）解压到 `core\`。`concord.exe` 必须与 `concord_tsnet.dll` 位于同一目录。
+If `core\concord.exe` is missing, the app looks for a `concord-*.zip` next to itself and extracts it into `core\` with the system `tar.exe` (or PowerShell `Expand-Archive`). `concord.exe` must be in the same folder as `concord_tsnet.dll`.
 
-### 构建输出目录
+### Build output directory
 
-`build.ps1` 的所有生成结果统一输出到 `build\`：
+Everything produced by `build.ps1` goes into `build\`:
 
 ```text
 build\
-  lazarus-clash.exe                       主程序
-  README.md
-  core\                                   运行所需 Concord 核心与地理数据
-  lazarus-clash-v1.0.0-win64.zip          Release 压缩包
-  lib\win64-x86_64\                       FPC 中间单元 / 对象文件
+  lazarus-clash.exe                       Main executable
+  README.md / README.zh-CN.md             Documentation
+  core\                                   Concord core and geodata required at runtime
+  lazarus-clash-v1.0.0-win64.zip          Release archive
+  lib\win64-x86_64\                       FPC intermediate units / objects
 ```
 
-`build\` 目录本身即可直接运行 `lazarus-clash.exe`（首次运行会在 `build\data` 生成配置）；Release 压缩包内为带顶层目录 `lazarus-clash-v1.0.0-win64\` 的同类文件。
+`build\` itself is directly runnable (first run creates `build\data`); the release archive contains the same files under a top-level `lazarus-clash-v1.0.0-win64\` folder.
 
 ---
 
-## 各页面说明
+## Pages
 
-| 页面 | 说明 |
+| Page | Description |
 | --- | --- |
-| 仪表盘 | 核心状态、模式切换、速率 / 连接 / 内存卡片、60 秒流量曲线与当前配置概览 |
-| 代理 | 点击节点卡片切换（`Selector` 组）或测速（非手动组）；点击延迟标签单独测速；右上角“测速全部” |
-| 订阅 | 新建、导入文件、从 URL 导入（可填名称并选择立即启用）、编辑、更新、启用、删除；异步任务显示在右下角卡片，可取消；顶部工具条下方提供「自动更新订阅」开关（默认关闭）与间隔分钟数输入框（默认 720，回车或失焦生效，范围 5–43200）；核心启动后自动刷新当前远程订阅，刷新成功后自动测速全部节点 |
-| 连接 | 实时刷新活动连接，单条或全部关闭 |
-| 规则 | 规则列表、类型与策略、命中次数、关键字搜索 |
-| 日志 | 核心标准输出 / stderr 与客户端事件，暂停滚动 / 清空 |
-| 设置 | 端口、控制接口 Token（9090，可一键复制）、局域网、日志等级、启动选项、延迟测试 URL、订阅下载 UA、目录入口 |
+| Dashboard | Core status, mode switch, rate / connection / memory cards, 60-second traffic chart, current profile overview |
+| Proxy | Click a node card to select it (`Selector` groups) or test it (non-manual groups); click a latency badge to test that node; "Test all" in the top-right corner |
+| Subscriptions | New profile, import file, import from URL (optional name and immediate activation), edit, update, enable, delete; async jobs shown on the bottom-right task card and cancellable; below the toolbar there is an "Auto-update subscriptions" switch (off by default) and an interval field in minutes (default 720, applied on Enter or focus loss, range 5–43200); after the core starts, the active remote subscription refreshes automatically and then all nodes are latency-tested |
+| Connections | Live active connections; close single or all |
+| Rules | Rule list, type and policy, hit counts, keyword search |
+| Logs | Core stdout / stderr and client events; pause scrolling / clear |
+| Settings | Ports, controller API token (port 9090, one-click copy), LAN access, log level, startup options, latency test URL, subscription UA, folder shortcuts |
 
-### 模式说明
+### Modes
 
-- **规则模式**：按配置中的 `rules` 分流（默认）。
-- **全局模式**：所有流量按 `GLOBAL` 组当前选择的节点转发。切换到全局模式后，请到「代理」页选择 `GLOBAL` 节点（默认指向 `DIRECT`）。
-- **直连模式**：全部直连。
+- **Rule mode**: route traffic using the `rules` in the active profile (default).
+- **Global mode**: all traffic goes through the node currently selected in the `GLOBAL` group. After switching to global mode, pick the node in the `GLOBAL` group on the Proxy page (defaults to `DIRECT`).
+- **Direct mode**: everything goes direct.
 
-### 延迟测试
+### Latency testing
 
-- 测试地址默认为 `https://www.gstatic.com/generate_204`，可在设置中修改。
-- 测速通过 Concord 兼容 Clash 的 REST API `/proxies/{name}/delay?timeout=...&url=...` 完成，最多 4 个并发工作线程，单个超时 5 秒。
-- `REJECT` / 被拒绝的节点会显示“超时”，属于正常现象。
-- 结果会保存在内存中，并叠加 Concord 返回的历史延迟；重启核心后内存缓存清空，但自动测速组仍会显示核心记录的历史延迟。
-- 每次刷新当前启用的订阅（手动更新或核心启动后的自动刷新）成功应用后，会在后台自动触发一次全部节点测速；若上一次测速任务尚未结束，会等其结束后再开始。
+- The default test URL is `https://www.gstatic.com/generate_204`; it can be changed in Settings.
+- Latency tests use Concord's Clash-compatible REST API `/proxies/{name}/delay?timeout=...&url=...`, with at most 4 concurrent worker threads and a 5-second timeout per node.
+- `REJECT` / rejected nodes report "timeout", which is expected.
+- Results are kept in memory and merged with the historical latency reported by Concord. The in-memory cache is cleared when the core restarts, but auto-test groups still show the history recorded by the core.
+- After every successful refresh of the active subscription (manual update or startup auto-refresh), a full-node latency test is started in the background; if a previous test run is still active, the new one starts after it finishes.
 
 ---
 
-## 与 Concord 核心的集成
+## Integration with the Concord core
 
-lazarus-clash 使用 Concord 提供的 Clash 兼容控制器接口：
+lazarus-clash uses the Clash-compatible controller API exposed by Concord:
 
-- `GET /version`、`GET /proxies`、`GET /rules`、`GET /connections`、`GET /configs`
+- `GET /version`, `GET /proxies`, `GET /rules`, `GET /connections`, `GET /configs`
 - `GET /proxies/{name}/delay?timeout=<ms>&url=<url>`
-- `PUT /proxies/{group}`（切换节点）、`PATCH /configs`（切换 `mode`）
-- `DELETE /connections/{id}`、`DELETE /connections`（关闭连接）
-- 控制器密钥通过 `Authorization: Bearer <secret>` 校验
-- 该 Token 即「设置」页的「控制接口 Token（9090）」：输入框明文显示当前令牌，右侧「复制」按钮把输入框内容写入剪贴板（复制的是当前输入值，修改后需点击「保存并应用」才会写入 `settings.json` 并在重启核心后生效）
+- `PUT /proxies/{group}` (select node), `PATCH /configs` (switch `mode`)
+- `DELETE /connections/{id}`, `DELETE /connections` (close connections)
+- The controller token is verified via `Authorization: Bearer <secret>`
+- That token is the **Controller API Token (9090)** on the Settings page: the field shows the current token in plain text, and the **Copy** button copies the field contents to the clipboard. It copies the current input value — edits are only written to `settings.json`, and take effect in the core, after clicking **Save & Apply**.
 
-说明：
+Notes:
 
-- `/connections` 的 `memory` 字段不是进程真实驻留内存，仪表盘改为通过 Win32 `GetProcessMemoryInfo` 读取 `concord.exe` 的 Working Set。
-- 配置校验使用 `concord -t -c <file>`；失败时解析 `{"error":"..."}`，成功时接受 `{"warnings":[...]}`。
-- 核心日志为 `[INFO]` / `[WARNING]` / `[ERROR]` 文本格式，客户端按前缀着色分类。
-- Concord 在配置无法应用时可能回退到内置默认配置并继续运行，客户端会在启动阶段检测 `config apply failed` / `built-in default` 日志并判定启动失败。
-- 节点选择持久化在 `data\work\selected.bin`。
+- The `memory` field of `/connections` is not the real process RSS; the dashboard reads the `concord.exe` Working Set via Win32 `GetProcessMemoryInfo` instead.
+- Config validation uses `concord -t -c <file>`; on failure `{"error":"..."}` is parsed, on success `{"warnings":[...]}` is accepted.
+- Core logs are text lines prefixed with `[INFO]` / `[WARNING]` / `[ERROR]`; the client colors them by prefix.
+- When Concord cannot apply a config it may fall back to its built-in default profile and keep running; the client detects `config apply failed` / `built-in default` markers during startup and treats it as a startup failure.
+- Node selection is persisted in `data\work\selected.bin`.
 
 ---
 
-## 订阅下载与校验（兼容 FlClash 的做法）
+## Subscription download & validation (FlClash-compatible)
 
-URL 导入与更新由 `src\uprofilejob.pas` 中的后台线程完成，主线程只通过 80ms 任务定时器轮询状态并刷新右下角任务卡片。
+URL import and updates are performed by a background thread in `src\uprofilejob.pas`; the main thread only polls its state with an 80 ms timer and updates the task card in the bottom-right corner.
 
-1. **网络路径**
-   - 若核心正在运行且目标主机不是回环地址，第一步通过本机混合代理 `http://127.0.0.1:<mixed-port>` 下载（与 FlClash 一致，解决订阅地址直连不可达的问题）；
-   - 代理失败时再自动尝试直连；直连时传入 `--noproxy *`，避免被环境中残留的 `http_proxy` / `https_proxy` 干扰。
+1. **Network path**
+   - If the core is running and the target host is not a loopback address, the first attempt downloads through the local mixed proxy `http://127.0.0.1:<mixed-port>` (same as FlClash, so subscription hosts unreachable directly still work);
+   - If the proxy attempt fails, it automatically retries directly, passing `--noproxy *` so stray `http_proxy` / `https_proxy` environment variables do not interfere.
 2. **User-Agent**
-   - 优先使用「设置 → 订阅下载 User-Agent」（默认 `clash-verge/v2.4.2`）；
-   - 下载被拒绝或返回内容无法通过校验时，依次回退 `ClashforWindows/0.19.23` 与桌面浏览器 UA；
-   - DNS / 连接超时等网络层错误不会反复更换 UA，避免失败等待过久。
-3. **响应处理**
-   - `curl --compressed` 处理带 `Content-Encoding: gzip/deflate` 的响应；
-   - 对未声明压缩但内容为 gzip（`1F 8B`）或 zlib（`78 xx`）的响应，通过系统 PowerShell/.NET 解压；
-   - 自动去除 UTF-8 BOM，识别并拒绝 HTML 登录页 / 错误页，给出明确原因；
-   - 若下载内容不是 YAML 而是 Base64，先解码；解码结果是 Clash YAML 则继续校验并保存，是 `vmess://` 等节点分享链接则提示改用 Clash 格式订阅。
-4. **校验**
-   - 使用 `concord -t -c <临时文件>` 校验；失败后换下一个 UA / 传输方式重试；全部失败时弹出错误对话框并把完整原因写入日志页。
-   - `core\geo` 中的地理数据会在核心初始化时复制到 `data\work`，因此带 `GEOIP` / `GEOSITE` 规则的真实订阅可以直接离线校验与启动。
-5. **取消与退出**
-   - 任务卡片上的「取消」会设置取消标记并终止当前 `curl` 或 `concord -t` 子进程，然后由主线程清理临时文件并提示「已取消订阅任务」；
-   - 关闭程序时会先取消并等待后台任务结束，再关闭核心。
-6. **任务期间的限制**
-   - 同一时间只运行一个订阅任务；期间导入、更新、编辑、删除、新建配置以及保存设置会被暂时阻止（会给出 Toast 提示），但仪表盘、代理、连接、规则、日志等页面仍可正常使用。
+   - Prefers **Settings → Subscription download User-Agent** (default `clash-verge/v2.4.2`);
+   - If the download is rejected or the content fails validation, it retries with `ClashforWindows/0.19.23` and then a desktop browser UA;
+   - Network-level errors such as DNS or connection timeouts do not cycle through UAs, to avoid long waits.
+3. **Response handling**
+   - `curl --compressed` handles responses with `Content-Encoding: gzip/deflate`;
+   - Responses with no declared encoding but gzip (`1F 8B`) or zlib (`78 xx`) bodies are decompressed via system PowerShell / .NET;
+   - UTF-8 BOM is stripped; HTML login / error pages are detected and rejected with a clear reason;
+   - If the body is not YAML but Base64, it is decoded first; if the result is Clash YAML it is validated and saved, if it is a node share link (`vmess://` etc.) the user is told to use a Clash-format subscription.
+4. **Validation**
+   - Validated with `concord -t -c <temp file>`; on failure the next UA / transport is tried; if all fail, an error dialog shows the reason and the full output goes to the Logs page.
+   - Geodata from `core\geo` is copied to `data\work` during core initialization, so real subscriptions with `GEOIP` / `GEOSITE` rules validate and start offline.
+5. **Cancel & exit**
+   - **Cancel** on the task card sets the cancel flag and terminates the running `curl` or `concord -t` child process; the main thread then removes temp files and reports "Subscription task cancelled";
+   - On exit, the app cancels and waits for any background job before stopping the core.
+6. **Restrictions while a job runs**
+   - Only one subscription job runs at a time; during a job, importing, updating, editing, deleting, creating profiles, and saving settings are temporarily blocked with a Toast, while Dashboard, Proxy, Connections, Rules, and Logs remain fully usable.
 
 ---
 
-## 运行时配置生成规则
+## Runtime config generation
 
-每次启动核心时，程序会把当前启用的订阅 YAML 与客户端设置合并，写入 `data\runtime\config.yaml`，再以 `concord run -c data\runtime\config.yaml -d data\work` 启动 Concord。Concord 会将该配置复制为 `data\work\config.yaml` 并由核心接管。
+Every time the core starts, the app merges the active profile YAML with client settings, writes `data\runtime\config.yaml`, and launches Concord as `concord run -c data\runtime\config.yaml -d data\work`. Concord copies it to `data\work\config.yaml` and owns it from then on.
 
-以下顶层键会从原 YAML 中移除并由设置覆盖：
+The following top-level keys are stripped from the original YAML and overridden by settings:
 
-`port`、`socks-port`、`mixed-port`、`redir-port`、`tproxy-port`、`allow-lan`、`bind-address`、`mode`、`log-level`、`external-controller`、`external-controller-tls`、`external-controller-unix`、`external-controller-pipe`、`secret`、`profile`、`external-ui`、`external-ui-url`
+`port`, `socks-port`, `mixed-port`, `redir-port`, `tproxy-port`, `allow-lan`, `bind-address`, `mode`, `log-level`, `external-controller`, `external-controller-tls`, `external-controller-unix`, `external-controller-pipe`, `secret`, `profile`, `external-ui`, `external-ui-url`
 
-其余内容（`proxies`、`proxy-providers`、`proxy-groups`、`rules`、`dns`、`tun`、`sniffer` 等）原样保留，因此：
+Everything else (`proxies`, `proxy-providers`, `proxy-groups`, `rules`, `dns`, `tun`, `sniffer`, etc.) is kept as-is, so:
 
-- 订阅自带的端口、控制器、模式、密钥不会生效，统一以「设置」页为准；
-- 节点、策略组、规则、DNS、TUN 等高级配置直接在 YAML 编辑器中维护；
-- `profile.store-selected` 与 `profile.store-fake-ip` 会被设为 `true`；
-- `dns.listen` 会从运行时配置中移除，避免订阅指定的 DNS 监听端口在 Windows 上被系统保留 / 排除（`WSAEACCES 10013`）或需要管理员权限（如 53 端口）而导致核心启动报错；核心内部 DNS 解析不受影响；
-- 若订阅原配置依赖被移除键中的 YAML 锚点，需要自行调整配置。
+- Ports, controller, mode, and secret from a subscription are ignored — the Settings page is authoritative;
+- Advanced config (proxies, policy groups, rules, DNS, TUN, ...) is maintained directly in the YAML editor;
+- `profile.store-selected` and `profile.store-fake-ip` are forced to `true`;
+- `dns.listen` is removed from the runtime config so a DNS listener port specified by a subscription cannot break core startup on Windows (reserved / excluded ports causing `WSAEACCES 10013`, or privileged ports like 53). Internal DNS resolution by the core is unaffected;
+- If a subscription relies on YAML anchors inside stripped keys, the config needs manual adjustment.
 
-> TUN 模式：程序不提供一键 TUN 开关，但不会删除订阅中的 `tun` 段。如确需 TUN，请自行准备 `wintun.dll` 并以管理员身份运行核心，相关风险由使用者自行承担。
-
----
-
-## 系统代理实现与保护
-
-- 写入位置：`HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings`
-  - 开启：`ProxyEnable = 1`，`ProxyServer = 127.0.0.1:<混合端口>`，`ProxyOverride = <local>`
-  - 并通过 `InternetSetOptionW` 广播设置变更与刷新。
-- 开启前会把原有 `ProxyEnable / ProxyServer / ProxyOverride` 备份到 `data\settings.json`（`prev_proxy_*`）。
-- 关闭系统代理、停止核心、切换配置重启失败、关闭软件时自动恢复备份并清理备份字段。
-- 如果软件异常退出（例如被任务管理器结束）且未启用自动启动核心，下次启动时若检测到注册表仍指向本程序的混合端口，会主动关闭系统代理，避免断网。
+> TUN mode: there is no one-click TUN switch, but the `tun` section of subscriptions is not removed. If you really need TUN, provide `wintun.dll` yourself and run the core as administrator; you accept the associated risks.
 
 ---
 
-## 从源码构建
+## System proxy implementation & protection
 
-环境：Windows x64、Lazarus 4.8（FPC 3.2.2，Win32/Win64 组件集）。
+- Written to: `HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings`
+  - Enable: `ProxyEnable = 1`, `ProxyServer = 127.0.0.1:<mixed port>`, `ProxyOverride = <local>`
+  - Changes are broadcast with `InternetSetOptionW`.
+- Before enabling, the original `ProxyEnable / ProxyServer / ProxyOverride` values are backed up to `data\settings.json` (`prev_proxy_*`).
+- The backup is restored and the fields cleared when the system proxy is turned off, the core stops, switching profiles fails to restart, or the app exits.
+- If the app crashes (e.g. killed from Task Manager) with auto-start core disabled, the next launch checks whether the registry still points at this app's mixed port and turns the system proxy off to avoid losing connectivity.
+
+---
+
+## Building from source
+
+Requirements: Windows x64, Lazarus 4.8 (FPC 3.2.2, Win32/Win64 widgetset).
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-或手动执行：
+Or manually:
 
 ```powershell
 C:\lazarus\lazbuild.exe .\src\lazarus-clash.lpi
 ```
 
-- 编译目标文件为 `build\lazarus-clash.exe`；
-- `build.ps1` 会同步复制 `README.md` 与 `core\` 到 `build\`，并生成 `build\lazarus-clash-v1.0.0-win64.zip`；
-- 编译完成后会调用 FPC 自带的 `strip.exe --strip-all`，产物约 3 MB（未 strip 的调试版约 29 MB）；
-- 中间单元输出在 `build\lib\win64-x86_64\`；
-- 图标资源 `src\appicon.res` 由 `src\appicon.ico` 生成（如替换图标，可用 `lazres src\appicon.res src\appicon.ico=APPICON` 重新生成）；资源名使用 `APPICON`，避免 LCL 启动时直接读取 PNG 压缩图标帧报错；`src\lazarus-clash.res` 是 Lazarus 自动生成的项目清单资源；
-- 构建前请先关闭正在运行的 `lazarus-clash.exe`，否则链接器无法覆盖可执行文件。
+- The build target is `build\lazarus-clash.exe`;
+- `build.ps1` copies `README.md`, `README.zh-CN.md`, and `core\` into `build\` and produces `build\lazarus-clash-v1.0.0-win64.zip`;
+- After compilation, FPC's `strip.exe --strip-all` is run; the stripped binary is ~3 MB (an unstripped debug build is ~29 MB);
+- Intermediate units go to `build\lib\win64-x86_64\`;
+- The icon resource `src\appicon.res` is generated from `src\appicon.ico` (regenerate with `lazres src\appicon.res src\appicon.ico=APPICON` if you change the icon); the resource name is `APPICON` so LCL does not try to read PNG-compressed icon frames directly at startup; `src\lazarus-clash.res` is the project manifest resource generated by Lazarus;
+- Close any running `lazarus-clash.exe` before building, otherwise the linker cannot overwrite the executable.
 
-工程也可以直接用 Lazarus IDE 打开 `src\lazarus-clash.lpi`。界面全部由代码创建，没有 `.lfm` 窗体文件。
-
----
-
-## 已知限制与说明
-
-- 仅支持 Windows x64（依赖 Win32 API、GDI+、WinINET 注册表系统代理、系统自带 `curl.exe` 与 `tar.exe`；Windows 10 1803 及以上均自带 curl / tar）。
-- 功能范围受 Concord 核心能力限制；Mihomo 特有而 Concord 不支持的特性不会生效，不支持的节点类型可能被 Concord 标记为 warning 并隔离（quarantined）。
-- `concord -t` 对仅能隔离部分节点的情况可能返回退出码 0 和 `warnings`，此时配置会被视为可用。
-- 无 TUN 一键开关 / 服务模式（原因见上）。
-- 关闭主窗口会隐藏到系统托盘继续运行；需要完全退出时请使用托盘菜单「退出」，届时才会停止核心并清理系统代理。
-- 不支持开机启动时自动隐藏到托盘或启动参数静默启动。
-- 不支持配置重命名（可通过 YAML 编辑器修改内容；名称来自文件名或 URL 导入时填写）。
-- 远程订阅会在核心启动后自动刷新当前启用的订阅一次，也支持手动更新；定时自动更新默认关闭，需在「订阅」页开启并设置间隔（默认 720 分钟，最小 5 分钟、最大 43200 分钟），且只能刷新带订阅链接的配置（本地导入 / 新建的配置没有 URL，不会被自动更新）。
-- 不支持把 Base64 节点分享链接（`vmess://` / `vless://` / `ss://` 等）转换为 Clash YAML；若服务商只返回这种格式，请切换为 Clash 订阅或在 FlClash 等支持链接转换的客户端中导入。
-- 连接页、规则页只读；连接不支持按进程 / 主机筛选或排序。
-- 日志页不支持搜索与级别过滤，仅暂停 / 清空；超长行会横向截断。
-- 节点名称 / 规则策略中的 Emoji 在界面中会被清理为纯文本显示（底层配置与 API 交互仍使用原始名称）。
-- Concord 启动需要 `concord_tsnet.dll` 与 `concord.exe` 同目录；若 `data\work` 缺少地理数据文件且配置使用 `GEOIP` / `GEOSITE`，核心可能无法应用配置，客户端会判定启动失败并显示日志。
-- 程序未做代码签名，部分安全软件可能误报；可自行用 Lazarus 重新编译。
+You can also open `src\lazarus-clash.lpi` directly in the Lazarus IDE. The entire UI is created in code; there are no `.lfm` form files.
 
 ---
 
-## 故障排查
+## Known limitations
 
-| 现象 | 排查方式 |
+- Windows x64 only (depends on Win32 APIs, GDI+, WinINet registry system proxy, and the system `curl.exe` / `tar.exe`; Windows 10 1803+ ships both curl and tar).
+- Feature coverage is bounded by what the Concord core supports; features specific to Mihomo that Concord lacks will not work, and unsupported proxy types may be flagged with a warning and quarantined by Concord.
+- `concord -t` may exit with code 0 and `warnings` when it can only quarantine some nodes; such configs are treated as usable.
+- No one-click TUN switch or service mode (see above).
+- Closing the main window hides the app to the tray; use **Exit** from the tray menu to fully quit — that is when the core stops and the system proxy is cleaned up.
+- No auto-hide-to-tray or silent startup on login.
+- Profiles cannot be renamed (edit the YAML content in the editor instead; names come from the file name or the URL import dialog).
+- Remote subscriptions refresh the active one once after core startup and can be updated manually; scheduled auto-update is off by default and must be enabled on the Subscriptions page with an interval (default 720 minutes, min 5, max 43200). Only profiles with a subscription URL can be auto-updated (locally imported or newly created profiles have no URL).
+- Base64 node share links (`vmess://`, `vless://`, `ss://`, ...) cannot be converted to Clash YAML; if your provider only returns those, use a Clash-format subscription or import through a client that converts links, such as FlClash.
+- The Connections and Rules pages are read-only; connections cannot be filtered or sorted by process / host.
+- The Logs page has no search or level filter, only pause / clear; very long lines are truncated horizontally.
+- Emoji in node names / rule policies are stripped to plain text in the UI (the underlying config and API calls still use the original names).
+- Concord requires `concord_tsnet.dll` next to `concord.exe`. If `data\work` lacks geodata and the config uses `GEOIP` / `GEOSITE`, the core may fail to apply the config; the client then reports a startup failure and logs the reason.
+- The binary is unsigned; some security software may flag it. Rebuild it yourself with Lazarus if you prefer.
+
+---
+
+## Troubleshooting
+
+| Symptom | What to check |
 | --- | --- |
-| 点击启动核心失败 | 查看「日志」页最后几行；常见原因：端口被占用、YAML 语法错误、地理数据缺失、`concord_tsnet.dll` 缺失或配置无法应用 |
-| 提示“核心配置加载失败” | Concord 已回退到内置默认配置（所有连接会被拒绝）；检查「日志」页中的 `[ERROR]` 行并修正配置 |
-| 导入 / 编辑配置被拒绝 | 程序会先调用 `concord -t -c <临时文件>` 校验，对话框会展示 Concord 返回的错误信息 |
-| 系统代理开关点不动或提示“请先启动核心” | 设计如此：核心未运行时不允许开启系统代理；请先启动核心 |
-| 开启系统代理后无法上网 | 确认核心正在运行、混合端口未被其他程序占用、Windows 设置中的代理未被安全软件改写；关闭系统代理即可恢复原设置 |
-| 节点测速全部超时 | 检查延迟测试地址是否可访问、订阅节点是否有效、本机网络 / 防火墙设置；`REJECT` 节点超时属于正常 |
-| 日志页没有核心输出 | 确认核心成功启动；核心标准输出 / stderr 通过管道实时读取，校验失败或进程提前退出时也会在日志中显示 |
-| 启动时报找不到核心 | 确认 `core\concord.exe` 与 `core\concord_tsnet.dll` 存在，或将 `concord-*.zip` 放在程序根目录让程序自动解压 |
+| Core fails to start | Check the last lines of the Logs page. Common causes: port already in use, YAML syntax error, missing geodata, missing `concord_tsnet.dll`, or config application failure |
+| "Failed to load core config" message | Concord fell back to its built-in default profile (all connections will be rejected). Inspect `[ERROR]` lines on the Logs page and fix the config |
+| Import / edit rejected | The app validates first with `concord -t -c <temp file>`; the dialog shows Concord's error message |
+| System proxy toggle grayed out or asks to start the core | By design: the system proxy cannot be enabled while the core is stopped. Start the core first |
+| No internet after enabling the system proxy | Make sure the core is running, the mixed port is not occupied by another program, and the Windows proxy settings have not been overwritten by security software. Turning the system proxy off restores the original settings |
+| All nodes time out in latency tests | Check that the test URL is reachable, the subscription nodes are valid, and local network / firewall settings. `REJECT` nodes timing out is expected |
+| No core output on the Logs page | Make sure the core actually started; stdout / stderr are piped in real time, and validation failures or early exits are shown as well |
+| "Core not found" at startup | Make sure `core\concord.exe` and `core\concord_tsnet.dll` exist, or place a `concord-*.zip` in the app root directory so the app extracts it automatically |
 
 ---
 
-## 第三方组件
+## Third-party components
 
-- **Concord** v0.1.1.3（`concord-v0.1.1.3-x86_64-pc-windows-msvc.zip`）— 核心二进制与运行库由用户提供的发行 zip 解压而来；许可与第三方声明见 `core\LICENSE`、`core\THIRD_PARTY_NOTICES.md`。
-- **Lazarus / Free Pascal / LCL** — 编译器与组件库，遵循其各自的开源许可。
-- **GeoIP / GeoSite 数据**（`core\geo`）— 来自 MetaCubeX 规则数据集的 GeoIP / GeoSite / ASN 数据库，遵循其原始开源许可；用于 `GEOIP` / `GEOSITE` 规则的分流与离线校验。
-- 界面绘制与全部业务代码为本项目原创。
+- **Concord** v0.1.1.3 (`concord-v0.1.1.3-x86_64-pc-windows-msvc.zip`) — core binary and runtime library extracted from the release zip provided with this project; see `core\LICENSE` and `core\THIRD_PARTY_NOTICES.md` for licenses and notices.
+- **Lazarus / Free Pascal / LCL** — compiler and widget library, under their respective open-source licenses.
+- **GeoIP / GeoSite data** (`core\geo`) — GeoIP / GeoSite / ASN databases from the MetaCubeX rule datasets, under their original open-source licenses; used for `GEOIP` / `GEOSITE` routing and offline validation.
+- UI rendering and all application logic are original code of this project.

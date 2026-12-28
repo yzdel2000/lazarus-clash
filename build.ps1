@@ -54,6 +54,7 @@ if ($strip) {
 
 # Refresh runnable files beside the built executable.
 Copy-Item (Join-Path $root 'README.md') (Join-Path $buildDir 'README.md') -Force
+Copy-Item (Join-Path $root 'README.zh-CN.md') (Join-Path $buildDir 'README.zh-CN.md') -Force
 $buildCore = Join-Path $buildDir 'core'
 if (Test-Path $buildCore) {
     Remove-Item -Recurse -Force $buildCore
@@ -69,6 +70,7 @@ $stageRelease = Join-Path $stage $releaseName
 New-Item -ItemType Directory -Force -Path $stageRelease | Out-Null
 Copy-Item $exe (Join-Path $stageRelease 'lazarus-clash.exe')
 Copy-Item (Join-Path $root 'README.md') (Join-Path $stageRelease 'README.md')
+Copy-Item (Join-Path $root 'README.zh-CN.md') (Join-Path $stageRelease 'README.zh-CN.md')
 Copy-Item $buildCore (Join-Path $stageRelease 'core') -Recurse
 if (Test-Path $releaseZip) {
     Remove-Item -Force $releaseZip
