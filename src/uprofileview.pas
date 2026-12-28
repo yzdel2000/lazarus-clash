@@ -33,6 +33,7 @@ type
   protected
     procedure Paint; override;
     procedure Resize; override;
+    procedure Click; override;
     procedure DoRegionClick(Index: Integer); override;
     function DoMouseWheel(Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint): Boolean; override;
   public
@@ -173,17 +174,29 @@ begin
   SyncAutoControls;
 end;
 
+procedure TProfileView.Click;
+begin
+  // 点击页面空白 / 按钮 / 开关前，先提交输入框里尚未回车或失焦的分钟数，
+  // 避免切换开关时按旧值保存、或输入被随后的界面刷新覆盖。
+  CommitMinutes;
+  inherited Click;
+end;
+
 procedure TProfileView.DoRegionClick(Index: Integer);
 var
   R: TViewRegion;
+  V: Integer;
 begin
   if (Index < 0) or (FCore = nil) then Exit;
   if Index > High(FRegions) then Exit;
   R := FRegions[Index];
   if R.Action = 20 then
   begin
+    V := StrToIntDef(Trim(FMinutesEdit.Text), FCore.Settings.AutoUpdateMinutes);
+    if (V < AUTO_UPDATE_MIN_MINUTES) or (V > AUTO_UPDATE_MAX_MINUTES) then
+      V := FCore.Settings.AutoUpdateMinutes;
     if Assigned(FOnAutoUpdate) then
-      FOnAutoUpdate(not FCore.Settings.AutoUpdateSub, FCore.Settings.AutoUpdateMinutes);
+      FOnAutoUpdate(not FCore.Settings.AutoUpdateSub, V);
     SyncAutoControls;
     Exit;
   end;
