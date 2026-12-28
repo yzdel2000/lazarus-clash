@@ -45,6 +45,8 @@ type
     FJobStartTick: QWord;
     FJobCancelling: Boolean;
     FPendingAutoTest: Boolean;
+    FUpdateQueue: TStringList;
+    FNextAutoUpdate: QWord;
     FCurrentPage: Integer;
     FBusy: Boolean;
     FTickCount: Integer;
@@ -87,6 +89,9 @@ type
     procedure StartUrlImportJob(const Url, AName: string; AActivate: Boolean);
     procedure StartUrlUpdateJob(const Pr: TProfile);
     procedure AutoRefreshSubscription;
+    procedure EnqueueAutoUpdates;
+    procedure StartNextQueuedUpdate;
+    procedure ProfileAutoUpdateChanged(AutoOn: Boolean; AMinutes: Integer);
     procedure QueueAutoDelayTest;
     procedure FinalizeProfileJob;
     procedure ShowPage(Index: Integer);
@@ -201,6 +206,8 @@ begin
   FTickCount := 0;
   FToastUntil := 0;
   FProfileJob := nil;
+  FUpdateQueue := TStringList.Create;
+  FNextAutoUpdate := 0;
   FTaskTimer := nil;
   FJobCancelling := False;
   FPendingAutoTest := False;
@@ -271,6 +278,7 @@ begin
     FProfileJob.WaitFor;
     FreeAndNil(FProfileJob);
   end;
+  FreeAndNil(FUpdateQueue);
   if FCore <> nil then
   begin
     FCore.CancelDelayTests;
@@ -338,6 +346,7 @@ begin
   FProfiles.Align := alClient;
   FProfiles.AttachCore(FCore);
   FProfiles.OnAction := @ProfileAction;
+  FProfiles.OnAutoUpdate := @ProfileAutoUpdateChanged;
   FPages[2] := FProfiles;
 
   FConns := TConnectionsView.Create(Self);
@@ -580,6 +589,7 @@ begin
   FClosing := True;
   FTimer.Enabled := False;
   FAutoTimer.Enabled := False;
+  if FUpdateQueue <> nil then FUpdateQueue.Clear;
   if FTaskTimer <> nil then FTaskTimer.Enabled := False;
   if FTaskPanel <> nil then FTaskPanel.HideTask;
   if FProfileJob <> nil then
@@ -963,6 +973,24 @@ begin
     FToast.Visible := False;
 
   if FBusy then Exit;
+
+  // 定时自动更新订阅
+  if (FProfileJob = nil) and (FUpdateQueue <> nil) then
+  begin
+    if FUpdateQueue.Count > 0 then
+      StartNextQueuedUpdate
+    else if FCore.Settings.AutoUpdateSub and (FCore.CorePath <> '') then
+    begin
+      if FNextAutoUpdate = 0 then
+        FNextAutoUpdate := GetTickCount64 + QWord(FCore.Settings.AutoUpdateMinutes) * 60000;
+      if GetTickCount64 >= FNextAutoUpdate then
+      begin
+        FNextAutoUpdate := GetTickCount64 + QWord(FCore.Settings.AutoUpdateMinutes) * 60000;
+        EnqueueAutoUpdates;
+        StartNextQueuedUpdate;
+      end;
+    end;
+  end;
 
   if FCore.Running then
   begin
@@ -1470,6 +1498,77 @@ begin
   StartUrlUpdateJob(P);
 end;
 
+procedure TMainForm.EnqueueAutoUpdates;
+var
+  I: Integer;
+  Pr: TProfile;
+  ActiveId: string;
+begin
+  if FUpdateQueue = nil then Exit;
+  FUpdateQueue.Clear;
+  if FCore.CorePath = '' then Exit;
+  ActiveId := FCore.Settings.ActiveProfileId;
+  if FCore.Profiles.ActiveProfile(ActiveId, Pr) and (Pr.Url <> '') then
+    FUpdateQueue.Add(Pr.Id);
+  for I := 0 to FCore.Profiles.Count - 1 do
+  begin
+    Pr := FCore.Profiles.Item(I);
+    if (Pr.Url <> '') and (FUpdateQueue.IndexOf(Pr.Id) < 0) then
+      FUpdateQueue.Add(Pr.Id);
+  end;
+  if FUpdateQueue.Count > 0 then
+    FCore.AddLog(Format('自动更新订阅：开始刷新 %d 个远程订阅', [FUpdateQueue.Count]), lkInfo);
+end;
+
+procedure TMainForm.StartNextQueuedUpdate;
+var
+  Id: string;
+  Pr: TProfile;
+begin
+  if (FUpdateQueue = nil) or (FProfileJob <> nil) or FBusy or FClosing then Exit;
+  while FUpdateQueue.Count > 0 do
+  begin
+    Id := FUpdateQueue.Strings[0];
+    FUpdateQueue.Delete(0);
+    if FCore.Profiles.Find(Id, Pr) and (Pr.Url <> '') then
+    begin
+      StartUrlUpdateJob(Pr);
+      Exit;
+    end;
+  end;
+end;
+
+procedure TMainForm.ProfileAutoUpdateChanged(AutoOn: Boolean; AMinutes: Integer);
+var
+  S, Old: TAppSettings;
+begin
+  if (AMinutes < AUTO_UPDATE_MIN_MINUTES) or (AMinutes > AUTO_UPDATE_MAX_MINUTES) then
+  begin
+    ShowToast(Format('自动更新间隔需为 %d–%d 分钟', [AUTO_UPDATE_MIN_MINUTES, AUTO_UPDATE_MAX_MINUTES]), lkWarn);
+    FProfiles.RefreshAutoUpdate;
+    Exit;
+  end;
+  Old := FCore.Settings;
+  S := Old;
+  S.AutoUpdateSub := AutoOn;
+  S.AutoUpdateMinutes := AMinutes;
+  FCore.Settings := S;
+  FCore.SaveSettings;
+  if not AutoOn then
+    FUpdateQueue.Clear;
+  FNextAutoUpdate := GetTickCount64 + QWord(AMinutes) * 60000;
+  FProfiles.RefreshAutoUpdate;
+  if AutoOn <> Old.AutoUpdateSub then
+  begin
+    if AutoOn then
+      ShowToast('已开启自动更新订阅 · 每 ' + FormatMinuteSpan(AMinutes) + ' 刷新全部远程订阅', lkSuccess)
+    else
+      ShowToast('已关闭自动更新订阅', lkInfo);
+  end
+  else if AMinutes <> Old.AutoUpdateMinutes then
+    ShowToast('自动更新间隔已改为 ' + FormatMinuteSpan(AMinutes), lkSuccess);
+end;
+
 procedure TMainForm.QueueAutoDelayTest;
 begin
   if not FCore.Running then Exit;
@@ -1481,6 +1580,7 @@ procedure TMainForm.TaskCancelClick(Sender: TObject);
 begin
   if FProfileJob = nil then Exit;
   FJobCancelling := True;
+  if FUpdateQueue <> nil then FUpdateQueue.Clear;
   FProfileJob.Cancel;
   FTaskPanel.UpdateTask('正在取消任务…', (GetTickCount64 - FJobStartTick) div 1000, True);
 end;

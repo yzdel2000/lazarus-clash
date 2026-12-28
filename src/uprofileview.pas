@@ -6,11 +6,12 @@ unit uprofileview;
 interface
 
 uses
-  Classes, SysUtils, Controls, Graphics, Types, Math, Windows, LazUTF8, DateUtils,
+  Classes, SysUtils, Controls, Graphics, StdCtrls, Types, Math, Windows, LazUTF8, DateUtils,
   uutil, ugfx, umodel, ucore, ubaseview;
 
 type
   TProfileActionEvent = procedure(Action: Integer; const ProfileId: string) of object;
+  TProfileAutoUpdateEvent = procedure(AutoOn: Boolean; AMinutes: Integer) of object;
 
   TProfileView = class(TBaseView)
   private
@@ -21,17 +22,26 @@ type
     FProxyCnt: array of Integer;
     FGroupCnt: array of Integer;
     FRuleCnt: array of Integer;
+    FMinutesEdit: TEdit;
     FOnAction: TProfileActionEvent;
+    FOnAutoUpdate: TProfileAutoUpdateEvent;
     procedure FillMeta;
+    procedure SyncAutoControls;
+    procedure MinutesEditKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure MinutesEditExit(Sender: TObject);
+    procedure CommitMinutes;
   protected
     procedure Paint; override;
+    procedure Resize; override;
     procedure DoRegionClick(Index: Integer); override;
     function DoMouseWheel(Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint): Boolean; override;
   public
     constructor Create(AOwner: TComponent); override;
     procedure AttachCore(ACore: TCoreManager);
     procedure Reload;
+    procedure RefreshAutoUpdate;
     property OnAction: TProfileActionEvent read FOnAction write FOnAction;
+    property OnAutoUpdate: TProfileAutoUpdateEvent read FOnAutoUpdate write FOnAutoUpdate;
   end;
 
 implementation
@@ -49,12 +59,88 @@ begin
   FScroll := 0;
   FScrollMax := 0;
   FContentH := 0;
+  FMinutesEdit := TEdit.Create(Self);
+  FMinutesEdit.Parent := Self;
+  FMinutesEdit.Alignment := taCenter;
+  FMinutesEdit.AutoSize := False;
+  FMinutesEdit.BorderStyle := bsNone;
+  FMinutesEdit.Color := COL_INPUT;
+  FMinutesEdit.Font.Name := UiFontName;
+  FMinutesEdit.Font.Size := 10;
+  FMinutesEdit.Font.Color := COL_TEXT;
+  FMinutesEdit.MaxLength := 6;
+  FMinutesEdit.Text := IntToStr(AUTO_UPDATE_DEFAULT_MINUTES);
+  FMinutesEdit.OnKeyDown := @MinutesEditKeyDown;
+  FMinutesEdit.OnExit := @MinutesEditExit;
+  Resize;
 end;
 
 procedure TProfileView.AttachCore(ACore: TCoreManager);
 begin
   FCore := ACore;
   Reload;
+end;
+
+procedure TProfileView.RefreshAutoUpdate;
+begin
+  SyncAutoControls;
+end;
+
+procedure TProfileView.SyncAutoControls;
+var
+  Min: Integer;
+  Txt: string;
+begin
+  if FCore = nil then Exit;
+  Min := FCore.Settings.AutoUpdateMinutes;
+  if (Min < AUTO_UPDATE_MIN_MINUTES) or (Min > AUTO_UPDATE_MAX_MINUTES) then
+    Min := AUTO_UPDATE_DEFAULT_MINUTES;
+  Txt := IntToStr(Min);
+  if FMinutesEdit.Text <> Txt then
+    FMinutesEdit.Text := Txt;
+  Invalidate;
+end;
+
+procedure TProfileView.CommitMinutes;
+var
+  V, Cur: Integer;
+begin
+  if FCore = nil then Exit;
+  V := StrToIntDef(Trim(FMinutesEdit.Text), -1);
+  Cur := FCore.Settings.AutoUpdateMinutes;
+  if V = Cur then
+  begin
+    SyncAutoControls;
+    Exit;
+  end;
+  if Assigned(FOnAutoUpdate) then
+    FOnAutoUpdate(FCore.Settings.AutoUpdateSub, V);
+  SyncAutoControls;
+end;
+
+procedure TProfileView.MinutesEditKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if Key = VK_RETURN then
+  begin
+    Key := 0;
+    CommitMinutes;
+  end
+  else if Key = VK_ESCAPE then
+  begin
+    Key := 0;
+    SyncAutoControls;
+  end;
+end;
+
+procedure TProfileView.MinutesEditExit(Sender: TObject);
+begin
+  CommitMinutes;
+end;
+
+procedure TProfileView.Resize;
+begin
+  inherited Resize;
+  Invalidate;
 end;
 
 procedure TProfileView.FillMeta;
@@ -84,16 +170,23 @@ end;
 procedure TProfileView.Reload;
 begin
   FillMeta;
-  Invalidate;
+  SyncAutoControls;
 end;
 
 procedure TProfileView.DoRegionClick(Index: Integer);
 var
   R: TViewRegion;
 begin
-  if Index < 0 then Exit;
+  if (Index < 0) or (FCore = nil) then Exit;
   if Index > High(FRegions) then Exit;
   R := FRegions[Index];
+  if R.Action = 20 then
+  begin
+    if Assigned(FOnAutoUpdate) then
+      FOnAutoUpdate(not FCore.Settings.AutoUpdateSub, FCore.Settings.AutoUpdateMinutes);
+    SyncAutoControls;
+    Exit;
+  end;
   if Assigned(FOnAction) then
     FOnAction(R.Action, R.Param);
 end;
@@ -130,6 +223,12 @@ var
   IsActive, IsHover: Boolean;
   Bg, Fg, TrafficColor: TColor;
   Total: Integer;
+  BarX, BarTop, BarW, BarH: Integer;
+  SwX, SwY, SwW, SwH: Integer;
+  EdX, EdY, EdW, EdH, Lx, TitleW, HintX, HintW: Integer;
+  AutoOn: Boolean;
+  AutoMin: Integer;
+  HintText: string;
 
   function ButtonWidth(const ACap: string): Integer;
   begin
@@ -240,7 +339,11 @@ begin
   W := Width - 2 * M;
   if W < DIP(300) then Exit;
   ToolbarH := DIP(44);
-  ScrollTop := ToolbarH + DIP(14);
+  BarX := M;
+  BarW := W - DIP(10);
+  BarTop := ToolbarH + DIP(8);
+  BarH := DIP(50);
+  ScrollTop := BarTop + BarH + DIP(12);
   ViewBottom := Height - DIP(10);
   ViewH := ViewBottom - ScrollTop;
   if ViewH < DIP(80) then ViewH := DIP(80);
@@ -493,6 +596,76 @@ begin
   AddRegion(R.Left, R.Top, R.Right, R.Bottom, 1, 0, 0);
   IsHover := FHoverRegion = Idx;
   DrawActionButton(R, '导入文件', GLYPH_IMPORT, COL_SUBTEXT, COL_SURFACE2, IsHover, False, False);
+
+  // ---- 自动更新订阅 bar ----
+  AutoOn := FCore.Settings.AutoUpdateSub;
+  AutoMin := FCore.Settings.AutoUpdateMinutes;
+  G := GfxBegin(Canvas);
+  if G <> nil then
+  begin
+    FillRoundRect(G, BarX, BarTop, BarW, BarH, DIP(12), COL_SURFACE);
+    DrawRoundRect(G, BarX, BarTop, BarW - 1, BarH - 1, DIP(12), 1, COL_BORDER_SOFT);
+    GfxEnd(G);
+  end;
+
+  DrawIconAt(Canvas, BarX + DIP(14), BarTop, DIP(24), BarH, GLYPH_SYNC, 9, COL_ACCENT_TEXT);
+  DrawTextAt(Canvas, BarX + DIP(40), BarTop, DIP(130), BarH, '自动更新订阅', 10, True,
+    COL_TEXT, taLeftJustify, UiFontName, tlCenter, False);
+  SetCanvasFont(Canvas, 10, True, COL_TEXT);
+  TitleW := Canvas.TextWidth('自动更新订阅');
+
+  // toggle switch
+  SwW := DIP(42);
+  SwH := DIP(24);
+  SwX := BarX + DIP(40) + TitleW + DIP(16);
+  SwY := BarTop + (BarH - SwH) div 2;
+  G := GfxBegin(Canvas);
+  if G <> nil then
+  begin
+    if AutoOn then
+    begin
+      FillRoundRect(G, SwX, SwY, SwW, SwH, SwH div 2, COL_ACCENT);
+      FillCircle(G, SwX + SwW - SwH div 2, SwY + SwH div 2, SwH div 2 - DIP(3), COL_WHITE);
+    end
+    else
+    begin
+      FillRoundRect(G, SwX, SwY, SwW, SwH, SwH div 2, COL_SURFACE2);
+      DrawRoundRect(G, SwX, SwY, SwW - 1, SwH - 1, SwH div 2, 1, COL_BORDER);
+      FillCircle(G, SwX + SwH div 2, SwY + SwH div 2, SwH div 2 - DIP(3), COL_MUTED);
+    end;
+    GfxEnd(G);
+  end;
+  AddRegion(SwX - DIP(6), SwY - DIP(6), SwX + SwW + DIP(6), SwY + SwH + DIP(6), 20, 0, 0);
+
+  // 每 [ 720 ] 分钟
+  Lx := SwX + SwW + DIP(18);
+  DrawTextAt(Canvas, Lx, BarTop, DIP(20), BarH, '每', 9, False, COL_SUBTEXT,
+    taLeftJustify, UiFontName, tlCenter, False);
+  EdW := DIP(66);
+  EdH := DIP(30);
+  EdX := Lx + DIP(22);
+  EdY := BarTop + (BarH - EdH) div 2;
+  G := GfxBegin(Canvas);
+  if G <> nil then
+  begin
+    FillRoundRect(G, EdX, EdY, EdW, EdH, DIP(8), COL_INPUT);
+    DrawRoundRect(G, EdX, EdY, EdW - 1, EdH - 1, DIP(8), 1, COL_BORDER);
+    GfxEnd(G);
+  end;
+  if FMinutesEdit.Parent = Self then
+    FMinutesEdit.SetBounds(EdX + DIP(6), EdY + DIP(4), EdW - DIP(12), EdH - DIP(8));
+  DrawTextAt(Canvas, EdX + EdW + DIP(8), BarTop, DIP(32), BarH, '分钟', 9, False, COL_SUBTEXT,
+    taLeftJustify, UiFontName, tlCenter, False);
+
+  if AutoOn then
+    HintText := '每 ' + FormatMinuteSpan(AutoMin) + ' 自动刷新全部远程订阅'
+  else
+    HintText := '已关闭';
+  HintX := EdX + EdW + DIP(48);
+  HintW := BarX + BarW - DIP(16) - HintX;
+  if HintW > DIP(80) then
+    DrawTextAt(Canvas, HintX, BarTop, HintW, BarH, HintText, 9, False,
+      COL_MUTED, taRightJustify, UiFontName, tlCenter, True);
 
   ValidateHover;
 end;

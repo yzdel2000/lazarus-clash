@@ -8,6 +8,11 @@ interface
 uses
   Classes, SysUtils, fpjson, jsonparser, uutil;
 
+const
+  AUTO_UPDATE_DEFAULT_MINUTES = 720;
+  AUTO_UPDATE_MIN_MINUTES = 5;
+  AUTO_UPDATE_MAX_MINUTES = 43200; // 30 天
+
 type
   TAppSettings = record
     MixedPort: Integer;
@@ -21,6 +26,8 @@ type
     AutoStartCore: Boolean;
     AutoSystemProxy: Boolean;
     AutoRun: Boolean;
+    AutoUpdateSub: Boolean;      // 定时自动更新订阅（默认关闭）
+    AutoUpdateMinutes: Integer;  // 自动更新间隔（分钟，默认 720）
     SystemProxy: Boolean;  // desired / current system proxy state
     ActiveProfileId: string;
     PrevProxyValid: Boolean;
@@ -165,6 +172,8 @@ begin
   Result.AutoStartCore := True;
   Result.AutoSystemProxy := False;
   Result.AutoRun := False;
+  Result.AutoUpdateSub := False;
+  Result.AutoUpdateMinutes := AUTO_UPDATE_DEFAULT_MINUTES;
   Result.SystemProxy := False;
   Result.ActiveProfileId := '';
   Result.PrevProxyValid := False;
@@ -238,6 +247,10 @@ begin
       Result.AutoStartCore := JBool(O, 'auto_start_core', Result.AutoStartCore);
       Result.AutoSystemProxy := JBool(O, 'auto_system_proxy', Result.AutoSystemProxy);
       Result.AutoRun := JBool(O, 'auto_run', Result.AutoRun);
+      Result.AutoUpdateSub := JBool(O, 'auto_update_sub', Result.AutoUpdateSub);
+      P := Integer(JInt(O, 'auto_update_minutes', Result.AutoUpdateMinutes));
+      if (P >= AUTO_UPDATE_MIN_MINUTES) and (P <= AUTO_UPDATE_MAX_MINUTES) then
+        Result.AutoUpdateMinutes := P;
       Result.SystemProxy := JBool(O, 'system_proxy', Result.SystemProxy);
       Result.ActiveProfileId := JStr(O, 'active_profile', Result.ActiveProfileId);
       Result.PrevProxyValid := JBool(O, 'prev_proxy_valid', False);
@@ -270,6 +283,8 @@ begin
     O.Add('auto_start_core', S.AutoStartCore);
     O.Add('auto_system_proxy', S.AutoSystemProxy);
     O.Add('auto_run', S.AutoRun);
+    O.Add('auto_update_sub', S.AutoUpdateSub);
+    O.Add('auto_update_minutes', S.AutoUpdateMinutes);
     O.Add('system_proxy', S.SystemProxy);
     O.Add('active_profile', S.ActiveProfileId);
     O.Add('prev_proxy_valid', S.PrevProxyValid);

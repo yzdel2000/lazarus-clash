@@ -7,7 +7,7 @@ interface
 
 uses
   Classes, SysUtils, Controls, Graphics, StdCtrls, ExtCtrls, Forms, Types, Math,
-  uutil, umodel, ucontrols;
+  Clipbrd, uutil, umodel, ucontrols;
 
 type
   TSettingsFolderEvent = procedure(Kind: Integer) of object;
@@ -23,8 +23,10 @@ type
     FContent: TPanel;
     FSec: array[0..3] of TPanel;
     FSecTitle: array[0..3] of TLabel;
-    FEdMixedBox, FEdCtrlBox, FEdSecretBox, FEdTestBox, FEdSubUABox: TPanel;
+    FEdMixedBox, FEdCtrlBox, FSecretBox, FEdTestBox, FEdSubUABox: TPanel;
     FEdMixed, FEdCtrl, FEdSecret, FEdTestUrl, FEdSubUA: TEdit;
+    FBtnCopySecret: TFlatButton;
+    FCopyHintTimer: TTimer;
     FBtnLogLevel: TFlatButton;
     FLogLevelIdx: Integer;
     FSwAllowLan, FSwAutoStart, FSwAutoRun, FSwAutoProxy: TToggleSwitch;
@@ -49,6 +51,8 @@ type
     procedure BtnOpenProfilesClick(Sender: TObject);
     procedure BtnOpenCoreClick(Sender: TObject);
     procedure BtnLogLevelClick(Sender: TObject);
+    procedure BtnCopySecretClick(Sender: TObject);
+    procedure CopyHintTimerTick(Sender: TObject);
     procedure UpdateLogLevelButton;
     procedure LayoutAll;
   protected
@@ -118,8 +122,31 @@ begin
   FEdMixed.MaxLength := 5;
   FEdCtrlBox := MakeEditBox(FSec[0], FEdCtrl, '9090');
   FEdCtrl.MaxLength := 5;
-  FEdSecretBox := MakeEditBox(FSec[0], FEdSecret, '');
+  FSecretBox := TPanel.Create(Self);
+  FSecretBox.Parent := FSec[0];
+  FSecretBox.BevelOuter := bvNone;
+  FSecretBox.BorderStyle := bsNone;
+  FSecretBox.Color := COL_INPUT;
+  FEdSecret := TEdit.Create(Self);
+  FEdSecret.Parent := FSecretBox;
+  FEdSecret.BorderStyle := bsNone;
+  FEdSecret.Color := COL_INPUT;
+  FEdSecret.Font.Name := UiFontName;
+  FEdSecret.Font.Size := 10;
+  FEdSecret.Font.Color := COL_TEXT;
+  FEdSecret.AutoSize := False;
   FEdSecret.MaxLength := 128;
+  FBtnCopySecret := TFlatButton.Create(Self);
+  FBtnCopySecret.Parent := FSecretBox;
+  FBtnCopySecret.Caption := '复制';
+  FBtnCopySecret.Glyph := GLYPH_COPY;
+  FBtnCopySecret.Style := bsSecondary;
+  FBtnCopySecret.FontSize := 9;
+  FBtnCopySecret.OnClick := @BtnCopySecretClick;
+  FCopyHintTimer := TTimer.Create(Self);
+  FCopyHintTimer.Interval := 1500;
+  FCopyHintTimer.Enabled := False;
+  FCopyHintTimer.OnTimer := @CopyHintTimerTick;
   FSwAllowLan := TToggleSwitch.Create(Self);
   FSwAllowLan.Parent := FSec[0];
   FBtnLogLevel := TFlatButton.Create(Self);
@@ -134,7 +161,7 @@ begin
 
   AddRow(0, 0, '混合代理端口', 'HTTP / SOCKS5 共用端口，Windows 系统代理将指向此端口', FEdMixedBox, 150);
   AddRow(0, 1, '控制端口', 'Concord RESTful API 端口，仅监听 127.0.0.1', FEdCtrlBox, 150);
-  AddRow(0, 2, '控制器密钥', '访问控制接口的 Bearer 密钥，可留空', FEdSecretBox, 260);
+  AddRow(0, 2, '控制接口 Token（9090）', '127.0.0.1:9090 的 Bearer Token；外部脚本调用控制接口时使用，留空则免鉴权', FSecretBox, 348);
   AddRow(0, 3, '允许局域网连接', '允许同一局域网内的其他设备使用此代理', FSwAllowLan, 46);
   AddRow(0, 4, '日志等级', '点击切换日志等级：error / warning / info / debug / silent', FBtnLogLevel, 150);
 
@@ -300,6 +327,11 @@ begin
     CtlLeft := Sec.Width - DIP(24) - CtlW;
     RowY := DIP(48) + FRowIdx[I] * DIP(56);
     FRowCtl[I].SetBounds(CtlLeft, RowY + (DIP(56) - CtlH) div 2, CtlW, CtlH);
+    if FRowCtl[I] = FSecretBox then
+    begin
+      FEdSecret.SetBounds(DIP(12), DIP(7), FSecretBox.Width - DIP(12) - DIP(90), DIP(24));
+      FBtnCopySecret.SetBounds(FSecretBox.Width - DIP(84), DIP(6), DIP(74), DIP(26));
+    end;
     TextW := CtlLeft - DIP(18) - DIP(24);
     if TextW < DIP(80) then TextW := DIP(80);
     FRowTitle[I].SetBounds(DIP(24), RowY + DIP(5), TextW, DIP(22));
@@ -449,6 +481,22 @@ end;
 procedure TSettingsView.BtnOpenCoreClick(Sender: TObject);
 begin
   if Assigned(FOnOpenFolder) then FOnOpenFolder(2);
+end;
+
+procedure TSettingsView.BtnCopySecretClick(Sender: TObject);
+begin
+  Clipboard.AsText := Trim(FEdSecret.Text);
+  FBtnCopySecret.Caption := '已复制';
+  FBtnCopySecret.Glyph := GLYPH_CHECK;
+  FCopyHintTimer.Enabled := False;
+  FCopyHintTimer.Enabled := True;
+end;
+
+procedure TSettingsView.CopyHintTimerTick(Sender: TObject);
+begin
+  FCopyHintTimer.Enabled := False;
+  FBtnCopySecret.Caption := '复制';
+  FBtnCopySecret.Glyph := GLYPH_COPY;
 end;
 
 procedure TSettingsView.UpdateLogLevelButton;

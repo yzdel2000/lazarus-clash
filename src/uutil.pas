@@ -38,6 +38,7 @@ const
   GLYPH_FOLDER_OPEN = #$E838;
   GLYPH_FOLDER = #$E8B7;
   GLYPH_CANCEL = #$E711;
+  GLYPH_COPY = #$E8C8;
   GLYPH_CHEVRON_DOWN = #$E70D;
   GLYPH_CHEVRON_RIGHT = #$E76C;
   GLYPH_LOCK = #$E72E;
@@ -116,6 +117,7 @@ function HtmlEscape(const S: string): string;
 function FormatBytes(B: Int64): string;
 function FormatSpeed(Bps: Double): string;
 function FormatDuration(Sec: Int64): string;
+function FormatMinuteSpan(Min: Integer): string;
 function FormatCount(N: Int64): string;
 function NiceCeil(V: Double): Double;
 function ClampInt(V, Lo, Hi: Integer): Integer;
@@ -399,6 +401,16 @@ begin
     Result := Format('%d 天 %02d:%02d:%02d', [D, H, M, S])
   else
     Result := Format('%.2d:%.2d:%.2d', [H, M, S]);
+end;
+
+function FormatMinuteSpan(Min: Integer): string;
+begin
+  if (Min > 0) and (Min mod 1440 = 0) then
+    Result := Format('%d 天', [Min div 1440])
+  else if (Min >= 60) and (Min mod 60 = 0) then
+    Result := Format('%d 小时', [Min div 60])
+  else
+    Result := Format('%d 分钟', [Min]);
 end;
 
 function FormatCount(N: Int64): string;
