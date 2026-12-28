@@ -609,15 +609,18 @@ begin
   end;
 
   DrawIconAt(Canvas, BarX + DIP(14), BarTop, DIP(24), BarH, GLYPH_SYNC, 9, COL_ACCENT_TEXT);
-  DrawTextAt(Canvas, BarX + DIP(40), BarTop, DIP(130), BarH, '自动更新订阅', 10, True,
-    COL_TEXT, taLeftJustify, UiFontName, tlCenter, False);
+
+  // 标题放进固定宽度槽位并允许省略号裁剪：在部分 DPI / 字体回退组合下粗体文本的实际渲染
+  // 宽度会大于 Canvas.TextWidth 的测量值，按测量值紧贴摆放会被右侧开关遮挡。
   SetCanvasFont(Canvas, 10, True, COL_TEXT);
-  TitleW := Canvas.TextWidth('自动更新订阅');
+  TitleW := Max(Canvas.TextWidth('自动更新订阅') + DIP(24), DIP(102));
+  DrawTextAt(Canvas, BarX + DIP(40), BarTop, TitleW, BarH, '自动更新订阅', 10, True,
+    COL_TEXT, taLeftJustify, UiFontName, tlCenter, True);
 
   // toggle switch
   SwW := DIP(42);
   SwH := DIP(24);
-  SwX := BarX + DIP(40) + TitleW + DIP(16);
+  SwX := BarX + DIP(40) + TitleW;
   SwY := BarTop + (BarH - SwH) div 2;
   G := GfxBegin(Canvas);
   if G <> nil then
