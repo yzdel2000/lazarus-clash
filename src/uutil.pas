@@ -10,7 +10,7 @@ uses
 
 const
   APP_NAME = 'lazarus-clash';
-  APP_VERSION = '1.0.0';
+  APP_VERSION = '1.0.1';
 
   UI_FONT = 'Microsoft YaHei';
   MONO_FONT = 'Microsoft YaHei';

@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $project = Join-Path $root 'src\lazarus-clash.lpi'
-$version = '1.0.0'
+$version = '1.0.1'
 $releaseName = "lazarus-clash-v$version-win64"
 $buildDir = Join-Path $root 'build'
 $exe = Join-Path $buildDir 'lazarus-clash.exe'
