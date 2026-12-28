@@ -10,9 +10,9 @@ Windows-only (x64) Clash-compatible desktop client built with Lazarus / Free Pas
 - Standard build (from repo root): `powershell -ExecutionPolicy Bypass -File .\build.ps1`
   - Requires Lazarus 4.8 / FPC 3.2.2; finds `lazbuild.exe` via `$env:LAZBUILD`, else `C:\lazarus` or Program Files.
   - Fails fast if `lazarus-clash.exe` is running (linker cannot overwrite it).
-  - Outputs `build\lazarus-clash.exe` (stripped), copies `core\` and both READMEs into `build\`, and packages `build\lazarus-clash-v1.0.1-win64.zip`.
+  - Outputs `build\lazarus-clash.exe` (stripped), copies `core\` and both READMEs into `build\`, and packages `build\lazarus-clash-v1.0.2-win64.zip`.
 - Direct IDE build: `C:\lazarus\lazbuild.exe .\src\lazarus-clash.lpi`; intermediates go to `build\lib\win64-x86_64\`.
-- Version `1.0.1` is duplicated in `src/uutil.pas` (`APP_VERSION`), `build.ps1` (`$version`), and `README.md` — keep all in sync.
+- Version `1.0.2` is duplicated in `src/uutil.pas` (`APP_VERSION`), `build.ps1` (`$version`), and `README.md` — keep all in sync.
 - Do not commit `build/` or `data/` (gitignored runtime/build artifacts).
 
 ## Architecture

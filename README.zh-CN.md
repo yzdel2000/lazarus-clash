@@ -89,11 +89,11 @@ build\
   lazarus-clash.exe                       主程序
   README.md
   core\                                   运行所需 Concord 核心与地理数据
-  lazarus-clash-v1.0.1-win64.zip          Release 压缩包
+  lazarus-clash-v1.0.2-win64.zip          Release 压缩包
   lib\win64-x86_64\                       FPC 中间单元 / 对象文件
 ```
 
-`build\` 目录本身即可直接运行 `lazarus-clash.exe`（首次运行会在 `build\data` 生成配置）；Release 压缩包内为带顶层目录 `lazarus-clash-v1.0.1-win64\` 的同类文件。
+`build\` 目录本身即可直接运行 `lazarus-clash.exe`（首次运行会在 `build\data` 生成配置）；Release 压缩包内为带顶层目录 `lazarus-clash-v1.0.2-win64\` 的同类文件。
 
 ---
 
@@ -220,7 +220,7 @@ C:\lazarus\lazbuild.exe .\src\lazarus-clash.lpi
 ```
 
 - 编译目标文件为 `build\lazarus-clash.exe`；
-- `build.ps1` 会同步复制 `README.md`、`README.zh-CN.md` 与 `core\` 到 `build\`，并生成 `build\lazarus-clash-v1.0.1-win64.zip`；
+- `build.ps1` 会同步复制 `README.md`、`README.zh-CN.md` 与 `core\` 到 `build\`，并生成 `build\lazarus-clash-v1.0.2-win64.zip`；
 - 编译完成后会调用 FPC 自带的 `strip.exe --strip-all`，产物约 3 MB（未 strip 的调试版约 29 MB）；
 - 中间单元输出在 `build\lib\win64-x86_64\`；
 - 图标资源 `src\appicon.res` 由 `src\appicon.ico` 生成（如替换图标，可用 `lazres src\appicon.res src\appicon.ico=APPICON` 重新生成）；资源名使用 `APPICON`，避免 LCL 启动时直接读取 PNG 压缩图标帧报错；`src\lazarus-clash.res` 是 Lazarus 自动生成的项目清单资源；
