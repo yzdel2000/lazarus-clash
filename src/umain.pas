@@ -1774,7 +1774,8 @@ begin
   NeedRestart := FCore.Running and (
     (Old.MixedPort <> S.MixedPort) or (Old.ControllerPort <> S.ControllerPort) or
     (Old.Secret <> S.Secret) or (Old.AllowLan <> S.AllowLan) or
-    (Old.LogLevel <> S.LogLevel) or (Old.TestUrl <> S.TestUrl));
+    (Old.LogLevel <> S.LogLevel) or (Old.TestUrl <> S.TestUrl) or
+    (Old.ProxyLanTailscale <> S.ProxyLanTailscale));
   S.SystemProxy := Old.SystemProxy;
   FCore.Settings := S;
   FCore.SaveSettings;

@@ -30,7 +30,7 @@ The UI uses a dark theme rendered with anti-aliased GDI+ drawing. Every feature 
 - **Connections**: live list of active connections showing host, destination, network, rule, chain (in chain order with emoji stripped), and upload / download bytes; close single connections or all of them.
 - **Rules**: rule list with localized type labels, payload, policy, and hit counts; keyword search and mouse-wheel paging.
 - **Logs**: live core stdout / stderr and client events, classifying Concord `[INFO]` / `[WARNING]` / `[ERROR]` lines; pause scrolling and clear, keeping up to 2500 lines.
-- **Settings**: mixed port, controller port, controller API token (port 9090, shown in plain text with one-click copy), allow LAN, log level, latency test URL, subscription download User-Agent, auto-start core, run at login, auto-enable system proxy; one-click access to the data / profiles / core folders.
+- **Settings**: mixed port, controller port, controller API token (port 9090, shown in plain text with one-click copy), allow LAN, proxy LAN / Tailscale addresses (off by default), log level, latency test URL, subscription download User-Agent, auto-start core, run at login, auto-enable system proxy; one-click access to the data / profiles / core folders.
 - **Details**: high-DPI aware (scales with the system DPI, crisp text), single-instance guard, modal dialogs and Toast notifications, validation with clear messages (Chinese UI), emoji in proxy / rule names cleaned to readable plain text.
 
 ---
@@ -107,7 +107,7 @@ build\
 | Connections | Live active connections; close single or all |
 | Rules | Rule list, type and policy, hit counts, keyword search |
 | Logs | Core stdout / stderr and client events; pause scrolling / clear |
-| Settings | Ports, controller API token (port 9090, one-click copy), LAN access, log level, startup options, latency test URL, subscription UA, folder shortcuts |
+| Settings | Ports, controller API token (port 9090, one-click copy), LAN access, proxy LAN / Tailscale addresses toggle, log level, startup options, latency test URL, subscription UA, folder shortcuts |
 
 ### Modes
 
@@ -186,6 +186,7 @@ Everything else (`proxies`, `proxy-providers`, `proxy-groups`, `rules`, `dns`, `
 - Ports, controller, mode, and secret from a subscription are ignored — the Settings page is authoritative;
 - Advanced config (proxies, policy groups, rules, DNS, TUN, ...) is maintained directly in the YAML editor;
 - `profile.store-selected` and `profile.store-fake-ip` are forced to `true`;
+- **Proxy LAN / Tailscale addresses** (Settings → `proxy_lan_tailscale`, off by default): when enabled, four `IP-CIDR` rules are inserted at the very top of `rules:` — `192.168.0.0/16`, `10.0.0.0/8`, `172.16.0.0/12`, and `100.64.0.0/10` (Tailscale / CGNAT) — each with `no-resolve`, targeting the policy used by the profile's `MATCH` rule. Literal-IP connections to those ranges then follow the default proxy policy instead of the subscription's `DIRECT` rules; domain-based rules and DNS behavior are unchanged. The setting takes effect after the core restarts (the app restarts it automatically when you save settings while the core is running); if the profile has no `MATCH` rule, no rules are injected;
 - `dns.listen` is removed from the runtime config so a DNS listener port specified by a subscription cannot break core startup on Windows (reserved / excluded ports causing `WSAEACCES 10013`, or privileged ports like 53). Internal DNS resolution by the core is unaffected;
 - If a subscription relies on YAML anchors inside stripped keys, the config needs manual adjustment.
 
