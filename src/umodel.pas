@@ -720,7 +720,7 @@ begin
           Break;
         end;
       if Exists then Continue;
-      FillChar(P, SizeOf(P), 0);
+      P := Default(TProfile);
       Base := ChangeFileExt(SR.Name, '');
       P.Id := Base;
       P.FileName := SR.Name;
@@ -833,7 +833,7 @@ var
 begin
   I := IndexOfId(Id);
   Result := I >= 0;
-  if Result then P := FItems[I] else FillChar(P, SizeOf(P), 0);
+  if Result then P := FItems[I] else P := Default(TProfile);
 end;
 
 function TProfileStore.ActiveProfile(const ActiveId: string; out P: TProfile): Boolean;
@@ -844,7 +844,7 @@ begin
     P := FItems[0];
     Result := True;
   end;
-  if not Result then FillChar(P, SizeOf(P), 0);
+  if not Result then P := Default(TProfile);
 end;
 
 function TProfileStore.FilePath(const P: TProfile): string;
@@ -870,7 +870,7 @@ var
 begin
   Result := False;
   Err := '';
-  FillChar(P, SizeOf(P), 0);
+  P := Default(TProfile);
   Name := Trim(AName);
   if Name = '' then Name := '未命名配置';
   if Trim(AYaml) = '' then

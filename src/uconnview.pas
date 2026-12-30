@@ -36,7 +36,7 @@ implementation
 constructor TConnectionsView.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
-  FillChar(FSnap, SizeOf(FSnap), 0);
+  FSnap := Default(TConnSnapshot);
   FScrollRow := 0;
   FMaxScrollRow := 0;
 end;
@@ -56,7 +56,7 @@ end;
 
 procedure TConnectionsView.Clear;
 begin
-  FillChar(FSnap, SizeOf(FSnap), 0);
+  FSnap := Default(TConnSnapshot);
   FScrollRow := 0;
   FMaxScrollRow := 0;
   FHoverRegion := -1;

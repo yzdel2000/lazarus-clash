@@ -50,7 +50,7 @@ const
 constructor TDashboardView.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
-  FillChar(FConn, SizeOf(FConn), 0);
+  FConn := Default(TConnSnapshot);
   FSampleCount := 0;
   FUpRate := 0;
   FDownRate := 0;
@@ -80,7 +80,7 @@ end;
 
 procedure TDashboardView.ResetLive;
 begin
-  FillChar(FConn, SizeOf(FConn), 0);
+  FConn := Default(TConnSnapshot);
   FConn.Memory := 0;
   FUpRate := 0;
   FDownRate := 0;

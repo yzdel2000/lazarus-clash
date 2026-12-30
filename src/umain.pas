@@ -222,7 +222,7 @@ begin
   FHasPrevTotals := False;
   FUpRate := 0;
   FDownRate := 0;
-  FillChar(FSnapshot, SizeOf(FSnapshot), 0);
+  FSnapshot := Default(TConnSnapshot);
   FInitError := '';
 
   Scaled := False;
@@ -713,7 +713,7 @@ var
   Err: string;
   S: TAppSettings;
 begin
-  FillChar(FSnapshot, SizeOf(FSnapshot), 0);
+  FSnapshot := Default(TConnSnapshot);
   FHasPrevTotals := False;
   FLastConnPoll := 0;
   FUpRate := 0;
@@ -830,7 +830,7 @@ begin
     FCore.CancelDelayTests;
     FProxies.FinishTesting;
     FCore.StopCore;
-    FillChar(FSnapshot, SizeOf(FSnapshot), 0);
+    FSnapshot := Default(TConnSnapshot);
     FHasPrevTotals := False;
     FLastConnPoll := 0;
     FUpRate := 0;
@@ -934,7 +934,7 @@ begin
   FCore.SaveSettings;
   FCore.CancelDelayTests;
   FProxies.FinishTesting;
-  FillChar(FSnapshot, SizeOf(FSnapshot), 0);
+  FSnapshot := Default(TConnSnapshot);
   FHasPrevTotals := False;
   FLastConnPoll := 0;
   FUpRate := 0;
@@ -1148,7 +1148,7 @@ begin
     FProxies.Clear;
     FRules.Clear;
     FConns.Clear;
-    FillChar(FSnapshot, SizeOf(FSnapshot), 0);
+    FSnapshot := Default(TConnSnapshot);
     FHasPrevTotals := False;
     FDashboard.ResetLive;
     FDashboard.Invalidate;

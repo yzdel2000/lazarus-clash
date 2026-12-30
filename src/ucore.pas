@@ -1338,7 +1338,7 @@ begin
         begin
           if not (Arr.Items[I] is TJSONObject) then Continue;
           C := TJSONObject(Arr.Items[I]);
-          FillChar(Item, SizeOf(Item), 0);
+          Item := Default(TConnInfo);
           Item.Id := JStr(C, 'id');
           Meta := JObj(C, 'metadata');
           Host := JStr(Meta, 'host');
@@ -1524,7 +1524,7 @@ begin
       end;
 
       HasGlobal := False;
-      FillChar(GlobalGroup, SizeOf(GlobalGroup), 0);
+      GlobalGroup := Default(TProxyGroup);
 
       for I := 0 to PObj.Count - 1 do
       begin
@@ -1540,14 +1540,14 @@ begin
         begin
           if FSettings.Mode <> 'global' then Continue;
         end;
-        FillChar(G, SizeOf(G), 0);
+        G := Default(TProxyGroup);
         G.Name := GName;
         G.Kind := Kind;
         G.Now := JStr(GO, 'now');
         for J := 0 to AllArr.Count - 1 do
         begin
           NName := AllArr.Items[J].AsString;
-          FillChar(N, SizeOf(N), 0);
+          N := Default(TProxyNode);
           N.Name := NName;
           N.Kind := '';
           N.Alive := True;
@@ -1678,7 +1678,7 @@ begin
         begin
           if not (Arr.Items[I] is TJSONObject) then Continue;
           RO := TJSONObject(Arr.Items[I]);
-          FillChar(R, SizeOf(R), 0);
+          R := Default(TRuleInfo);
           R.Index := Integer(JInt(RO, 'index', I));
           R.RuleType := JStr(RO, 'type');
           R.Payload := JStr(RO, 'payload');
